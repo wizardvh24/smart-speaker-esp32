@@ -1,0 +1,108 @@
+#pragma once
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdbool.h>
+#include "esp_err.h"
+#include "audio_types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    uint32_t total_frames;
+    uint32_t total_bytes;
+    uint32_t expected_bytes;
+    double   sum_rms;
+    double   last_rms;
+    bool     is_active;
+} audio_output_stats_t;
+
+/**
+ * @brief Khởi tạo module Audio Output (Milestone 12 & chuẩn bị I2S TX MAX98357A ở Milestone 13).
+ * 
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_init(void);
+
+/**
+ * @brief Bắt đầu phiên tiếp nhận và phát audio downlink.
+ * 
+ * @param expected_bytes Số byte PCM dự kiến nhận (từ thông điệp audio_downlink_start).
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_start(uint32_t expected_bytes);
+
+/**
+ * @brief Ghi dữ liệu PCM downlink nhận được từ Server vào Audio Output.
+ *        - Milestone 12: Kiểm tra định dạng frame, tính toán RMS và thống kê thông lượng dữ liệu.
+ *        - Milestone 13: Đẩy trực tiếp mẫu âm thanh ra phần cứng I2S TX (MAX98357A).
+ * 
+ * @param data Con trỏ dữ liệu PCM 16-bit (S16LE).
+ * @param len Kích thước dữ liệu (bytes).
+ * @return esp_err_t ESP_OK nếu ghi thành công.
+ */
+esp_err_t audio_output_write(const void *data, size_t len);
+
+/**
+ * @brief Dừng phiên audio downlink và in báo cáo thống kê hoàn tất.
+ * 
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_stop(void);
+
+/**
+ * @brief Giải phóng tài nguyên Audio Output.
+ * 
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_deinit(void);
+
+/**
+ * @brief Phát âm báo khởi động (Power-on Chime) hoặc kiểm tra loa.
+ * 
+ * @return esp_err_t ESP_OK nếu phát thành công.
+ */
+esp_err_t audio_output_play_chime(void);
+
+/**
+ * @brief Phát âm ting báo hiệu ngắn (Nốt C6 1046Hz, 80ms) khi loa bắt đầu mở mic lắng nghe.
+ * 
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_play_listen_beep(void);
+
+/**
+ * @brief Phát một âm sine kiểm tra phần cứng loa MAX98357A.
+ * 
+ * @param freq_hz Tần số sóng sine (Hz), ví dụ 440, 1000.
+ * @param duration_ms Thời lượng phát (mili giây).
+ * @return esp_err_t ESP_OK nếu thành công.
+ */
+esp_err_t audio_output_play_test_tone(float freq_hz, uint32_t duration_ms);
+
+/**
+ * @brief Điều chỉnh âm lượng phần mềm (Software Volume).
+ * 
+ * @param volume Hệ số âm lượng (0.0f đến 1.0f).
+ */
+void audio_output_set_volume(float volume);
+
+/**
+ * @brief Kiểm tra xem Audio Output có đang trong phiên nhận downlink hay không.
+ * 
+ * @return true nếu đang hoạt động, false nếu không.
+ */
+bool audio_output_is_active(void);
+
+/**
+ * @brief Lấy thống kê hiện tại của Audio Output.
+ * 
+ * @param stats Con trỏ lưu thông tin thống kê.
+ */
+void audio_output_get_stats(audio_output_stats_t *stats);
+
+#ifdef __cplusplus
+}
+#endif

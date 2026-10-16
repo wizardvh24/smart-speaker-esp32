@@ -1,0 +1,53 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "esp_err.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define DEFAULT_RECORDING_SESSION_SEC 10 // Mặc định ghi âm 10 giây mỗi phiên câu hỏi (vừa đủ tự nhiên, phản hồi nhanh)
+
+/**
+ * @brief Bắt đầu một phiên ghi âm có giới hạn thời gian để test xuất file WAV trên server (Milestone 7).
+ *        Sau khi đủ thời gian, ESP32 tự động gửi audio_end để server lưu file WAV.
+ * 
+ * @param duration_sec Thời gian ghi âm (giây). Nếu = 0 sẽ stream liên tục không dừng.
+ * @return esp_err_t ESP_OK nếu khởi tạo task thành công.
+ */
+esp_err_t voice_session_start_recording(uint32_t duration_sec);
+
+/**
+ * @brief Bắt đầu stream liên tục không giới hạn thời gian (Milestone 6).
+ * 
+ * @return esp_err_t ESP_OK nếu khởi tạo task stream thành công.
+ */
+esp_err_t voice_session_start_streaming(void);
+
+/**
+ * @brief Dừng truyền luồng âm thanh và gửi thông báo audio_end lên server.
+ * 
+ * @return esp_err_t ESP_OK nếu dừng thành công.
+ */
+esp_err_t voice_session_stop_streaming(void);
+
+/**
+ * @brief Kiểm tra trạng thái luồng stream âm thanh.
+ * 
+ * @return true nếu đang stream/thu âm, false nếu không.
+ */
+bool voice_session_is_streaming(void);
+
+/**
+ * @brief Điều phối sự kiện người dùng tương tác (nhấn nút BOOT / Wake Word).
+ *        - Nếu loa đang phát (DOWNLINK ACTIVE) -> Dừng phát ngay (Barge-in).
+ *        - Nếu đang thu âm (RECORDING) -> Dừng thu ngay để chốt câu hỏi (Manual Stop).
+ *        - Nếu đang rảnh (IDLE) -> Kích hoạt âm báo ting và mở mic thu âm phiên mới.
+ */
+void voice_session_handle_user_trigger(void);
+
+#ifdef __cplusplus
+}
+#endif

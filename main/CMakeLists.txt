@@ -1,0 +1,26 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "audio/inmp441.c"
+        "audio/audio_input.c"
+        "audio/audio_output.c"
+        "board/user_button.c"
+        "network/wifi_manager.c"
+        "network/websocket_client.c"
+        "app/voice_session.c"
+    INCLUDE_DIRS
+        "."
+        "board"
+        "audio"
+        "network"
+        "app"
+    REQUIRES
+        esp_driver_i2s
+        esp_driver_gpio
+        esp_wifi
+        esp_event
+        esp_netif
+        nvs_flash
+        esp_websocket_client
+        esp_ringbuf
+)

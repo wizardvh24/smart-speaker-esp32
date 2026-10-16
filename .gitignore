@@ -1,0 +1,100 @@
+# ============================================================
+# Hệ điều hành & Tệp tạm thời (OS & Temp files)
+# ============================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+.directory
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+*.bak
+*.tmp
+*.log
+
+# ============================================================
+# ESP-IDF & CMake Build Artifacts
+# ============================================================
+build/
+**/build/
+*.o
+*.a
+*.out
+*.exe
+*.bin
+*.elf
+*.map
+flasher_args.json
+sdkconfig.old
+sdkconfig.bak
+
+# ESP-IDF Component Manager
+managed_components/
+dependencies.lock
+.espressif/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+compile_commands.json
+
+# ============================================================
+# Python & Virtual Environments
+# ============================================================
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+venv/
+.venv/
+env/
+ENV/
+**/venv/
+**/.venv/
+
+# ============================================================
+# Smart Speaker Audio Sessions & Tệp kiểm thử tạm
+# ============================================================
+server/sessions/*
+!server/sessions/.gitkeep
+**/sessions/*
+!**/sessions/.gitkeep
+*.wav
+*.mp3
+scratch/
+document/
+
+# ============================================================
+# ViKa KWS (Machine Learning Dataset & Runs - theo Vika_plan.md)
+# ============================================================
+vika-kws/data/raw/
+vika-kws/data/processed/
+vika-kws/runs/
+vika-kws/checkpoints/
+
+# ============================================================
+# Bảo mật & Khóa bí mật (Secrets & Environment)
+# ============================================================
+.env
+*.env
+*.pem
+*.key
+
+# ============================================================
+# IDE & Language Servers
+# ============================================================
+.clangd/
+.ccls-cache/
+.codex/
+*.user
+*.workspace
+*.suo
+*.sln.docstates

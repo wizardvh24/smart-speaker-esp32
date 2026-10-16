@@ -1,0 +1,29 @@
+#pragma once
+
+#include "driver/gpio.h"
+
+/* ============================================================
+ * INMP441 Microphone (I2S RX)
+ * ============================================================ */
+#define BOARD_MIC_I2S_BCLK_GPIO     GPIO_NUM_4
+#define BOARD_MIC_I2S_WS_GPIO       GPIO_NUM_5
+#define BOARD_MIC_I2S_DATA_GPIO     GPIO_NUM_6
+
+/* ============================================================
+ * MAX98357A Speaker Amplifier (I2S TX)
+ * ============================================================ */
+#define BOARD_SPK_I2S_BCLK_GPIO     GPIO_NUM_7
+#define BOARD_SPK_I2S_WS_GPIO       GPIO_NUM_8
+#define BOARD_SPK_I2S_DATA_GPIO     GPIO_NUM_9
+
+/* ============================================================
+ * User Button (BOOT Button on ESP32-S3 Board)
+ * ============================================================ */
+#define BOARD_USER_BUTTON_GPIO      GPIO_NUM_0
+
+/* ============================================================
+ * Audio Format Configuration
+ * ============================================================ */
+#define BOARD_AUDIO_SAMPLE_RATE     16000
+#define BOARD_AUDIO_BITS_PER_SAMPLE 16
+#define BOARD_AUDIO_CHANNELS        1
