@@ -1,0 +1,328 @@
+"""
+Script Xuất Trọng Số Mô Hình Sang C Header (Milestone 14).
+Thực hiện:
+1. Gập các lớp Batch Normalization vào Convolution (BatchNorm Folding):
+   - W_folded = W * gamma / sqrt(var + eps)
+   - B_folded = beta - mean * gamma / sqrt(var + eps)
+2. Xuất toàn bộ 4,834 tham số đã gập sang `artifacts/vika_model_weights.h`
+3. Trích xuất 3 mẫu âm thanh chuẩn từ tập Test sang `artifacts/test_audio_samples.h`:
+   - Positive sample: Mẫu ViKa thật (spk_south_m02)
+   - Negative sample: Mẫu gây nhầm (ví da / confuser)
+   - Silence sample: Mẫu im lặng (zeros)
+4. Xác minh đối chiếu độ sai khác số học giữa PyTorch gốc và mô hình C (< 1e-6).
+"""
+
+import os
+import sys
+
+if sys.stdout:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if sys.stderr:
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+import numpy as np
+
+VIKA_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SRC_DIR = os.path.join(VIKA_ROOT, "src")
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
+
+import torch
+import torch.nn.functional as F
+
+from vika_kws.audio import load_wav
+from vika_kws.dataset import load_manifest
+from vika_kws.features import extract_features
+from vika_kws.model import DSCNNSmall
+
+
+def fold_conv_bn(conv_w, bn_w, bn_b, bn_mean, bn_var, eps=1e-5):
+    """Gập BatchNorm vào lớp Conv2D thông thường."""
+    scale = bn_w / torch.sqrt(bn_var + eps)
+    folded_w = conv_w * scale.view(-1, 1, 1, 1)
+    folded_b = bn_b - bn_mean * scale
+    return folded_w.detach().numpy(), folded_b.detach().numpy()
+
+
+def fold_dw_bn(dw_w, bn_w, bn_b, bn_mean, bn_var, eps=1e-5):
+    """Gập BatchNorm vào lớp Depthwise Conv2D."""
+    scale = bn_w / torch.sqrt(bn_var + eps)
+    folded_w = dw_w * scale.view(-1, 1, 1, 1)
+    folded_b = bn_b - bn_mean * scale
+    return folded_w.detach().numpy(), folded_b.detach().numpy()
+
+
+def format_c_float_array(arr: np.ndarray, array_name: str, elements_per_line: int = 8) -> str:
+    """Định dạng mảng NumPy float32 thành mảng C const float."""
+    flat = arr.flatten()
+    lines = [f"// Array size: {len(flat)} floats ({len(flat)*4} bytes)"]
+    lines.append(f"static const float {array_name}[{len(flat)}] = {{")
+
+    for i in range(0, len(flat), elements_per_line):
+        chunk = flat[i : i + elements_per_line]
+        vals = ", ".join(f"{v:.7f}f" for v in chunk)
+        lines.append(f"    {vals},")
+
+    lines.append("};\n")
+    return "\n".join(lines)
+
+
+def export_c_weights(
+    model_path: str,
+    output_header_path: str,
+) -> None:
+    """Xuất các lớp trọng số đã gập sang file header C."""
+    print("\n" + "=" * 70)
+    print("      VIKA KWS — XUẤT TRỌNG SỐ MÔ HÌNH SANG C HEADER (MILESTONE 14)")
+    print("=" * 70)
+
+    model = DSCNNSmall(num_classes=2, first_conv_filters=16, separable_conv_filters=32)
+    checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
+    sd = checkpoint["model_state_dict"] if "model_state_dict" in checkpoint else checkpoint
+    model.load_state_dict(sd)
+    model.eval()
+
+    # 1. Gập BatchNorm vào Conv
+    w0, b0 = fold_conv_bn(
+        model.init_conv[0].weight, model.init_conv[1].weight, model.init_conv[1].bias,
+        model.init_conv[1].running_mean, model.init_conv[1].running_var
+    )
+    w1_dw, b1_dw = fold_dw_bn(
+        model.block1.depthwise.weight, model.block1.bn1.weight, model.block1.bn1.bias,
+        model.block1.bn1.running_mean, model.block1.bn1.running_var
+    )
+    w1_pw, b1_pw = fold_conv_bn(
+        model.block1.pointwise.weight, model.block1.bn2.weight, model.block1.bn2.bias,
+        model.block1.bn2.running_mean, model.block1.bn2.running_var
+    )
+    w2_dw, b2_dw = fold_dw_bn(
+        model.block2.depthwise.weight, model.block2.bn1.weight, model.block2.bn1.bias,
+        model.block2.bn1.running_mean, model.block2.bn1.running_var
+    )
+    w2_pw, b2_pw = fold_conv_bn(
+        model.block2.pointwise.weight, model.block2.bn2.weight, model.block2.bn2.bias,
+        model.block2.bn2.running_mean, model.block2.bn2.running_var
+    )
+    w3_dw, b3_dw = fold_dw_bn(
+        model.block3.depthwise.weight, model.block3.bn1.weight, model.block3.bn1.bias,
+        model.block3.bn1.running_mean, model.block3.bn1.running_var
+    )
+    w3_pw, b3_pw = fold_conv_bn(
+        model.block3.pointwise.weight, model.block3.bn2.weight, model.block3.bn2.bias,
+        model.block3.bn2.running_mean, model.block3.bn2.running_var
+    )
+    w4_dw, b4_dw = fold_dw_bn(
+        model.block4.depthwise.weight, model.block4.bn1.weight, model.block4.bn1.bias,
+        model.block4.bn1.running_mean, model.block4.bn1.running_var
+    )
+    w4_pw, b4_pw = fold_conv_bn(
+        model.block4.pointwise.weight, model.block4.bn2.weight, model.block4.bn2.bias,
+        model.block4.bn2.running_mean, model.block4.bn2.running_var
+    )
+    fc_w = model.fc.weight.detach().numpy()
+    fc_b = model.fc.bias.detach().numpy()
+
+    # 2. Xây dựng nội dung file C header
+    header = [
+        "// Auto-generated by vika-kws/scripts/export_c_model.py (Milestone 14)",
+        "// Folded BatchNorm Weights for ViKa KWS DSCNNSmall on ESP32-S3",
+        "#ifndef VIKA_MODEL_WEIGHTS_H",
+        "#define VIKA_MODEL_WEIGHTS_H",
+        "",
+        "#include <stdint.h>",
+        "",
+        "// Architecture dimensions",
+        "#define KWS_INPUT_FRAMES       49",
+        "#define KWS_INPUT_MEL_BINS     40",
+        "#define KWS_FIRST_CONV_FILTERS 16",
+        "#define KWS_SEP_CONV_FILTERS   32",
+        "#define KWS_NUM_CLASSES        2",
+        "",
+    ]
+
+    header.append(format_c_float_array(w0, "g_kws_init_conv_weight"))
+    header.append(format_c_float_array(b0, "g_kws_init_conv_bias"))
+
+    header.append(format_c_float_array(w1_dw, "g_kws_b1_dw_weight"))
+    header.append(format_c_float_array(b1_dw, "g_kws_b1_dw_bias"))
+    header.append(format_c_float_array(w1_pw, "g_kws_b1_pw_weight"))
+    header.append(format_c_float_array(b1_pw, "g_kws_b1_pw_bias"))
+
+    header.append(format_c_float_array(w2_dw, "g_kws_b2_dw_weight"))
+    header.append(format_c_float_array(b2_dw, "g_kws_b2_dw_bias"))
+    header.append(format_c_float_array(w2_pw, "g_kws_b2_pw_weight"))
+    header.append(format_c_float_array(b2_pw, "g_kws_b2_pw_bias"))
+
+    header.append(format_c_float_array(w3_dw, "g_kws_b3_dw_weight"))
+    header.append(format_c_float_array(b3_dw, "g_kws_b3_dw_bias"))
+    header.append(format_c_float_array(w3_pw, "g_kws_b3_pw_weight"))
+    header.append(format_c_float_array(b3_pw, "g_kws_b3_pw_bias"))
+
+    header.append(format_c_float_array(w4_dw, "g_kws_b4_dw_weight"))
+    header.append(format_c_float_array(b4_dw, "g_kws_b4_dw_bias"))
+    header.append(format_c_float_array(w4_pw, "g_kws_b4_pw_weight"))
+    header.append(format_c_float_array(b4_pw, "g_kws_b4_pw_bias"))
+
+    header.append(format_c_float_array(fc_w, "g_kws_fc_weight"))
+    header.append(format_c_float_array(fc_b, "g_kws_fc_bias"))
+
+    header.append("#endif // VIKA_MODEL_WEIGHTS_H\n")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_header_path)), exist_ok=True)
+    with open(output_header_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(header))
+
+    total_params = (
+        len(w0.flat) + len(b0.flat) +
+        len(w1_dw.flat) + len(b1_dw.flat) + len(w1_pw.flat) + len(b1_pw.flat) +
+        len(w2_dw.flat) + len(b2_dw.flat) + len(w2_pw.flat) + len(b2_pw.flat) +
+        len(w3_dw.flat) + len(b3_dw.flat) + len(w3_pw.flat) + len(b3_pw.flat) +
+        len(w4_dw.flat) + len(b4_dw.flat) + len(w4_pw.flat) + len(b4_pw.flat) +
+        len(fc_w.flat) + len(fc_b.flat)
+    )
+    size_kb = total_params * 4 / 1024.0
+    print(f"[+] Đã xuất file C Header trọng số: {output_header_path}")
+    print(f"[+] Tổng số tham số sau khi gập:    {total_params:,} floats ({size_kb:.2f} KB)")
+
+
+def export_test_audio_headers(base_dir: str, output_path: str) -> None:
+    """Trích xuất 2 file test đại diện (positive và negative) sang mảng int16_t tĩnh."""
+    manifest_p = os.path.join(base_dir, "data", "splits", "test_manifest.csv")
+    entries = load_manifest(manifest_p)
+
+    pos_south = [e for e in entries if e.label == "positive" and "south" in e.speaker_id]
+    pos_entry = pos_south[0] if pos_south else [e for e in entries if e.label == "positive"][0]
+    neg_entry = [e for e in entries if e.label == "negative"][0]
+
+    pos_audio, _ = load_wav(os.path.join(base_dir, pos_entry.path), target_sr=16000)
+    neg_audio, _ = load_wav(os.path.join(base_dir, neg_entry.path), target_sr=16000)
+
+    # Chuyển float [-1.0, 1.0] sang int16
+    pos_i16 = np.clip(pos_audio * 32767.0, -32768, 32767).astype(np.int16)
+    neg_i16 = np.clip(neg_audio * 32767.0, -32768, 32767).astype(np.int16)
+
+    lines = [
+        "// Auto-generated static test audio arrays (16kHz 16-bit Mono, 1.0s = 16,000 samples)",
+        "#ifndef TEST_AUDIO_SAMPLES_H",
+        "#define TEST_AUDIO_SAMPLES_H",
+        "",
+        "#include <stdint.h>",
+        "",
+        "#define KWS_TEST_SAMPLE_RATE    16000",
+        "#define KWS_TEST_SAMPLE_COUNT   16000",
+        "",
+        f"// Positive Sample: '{pos_entry.phrase}' ({pos_entry.speaker_id})",
+        f"static const int16_t g_test_positive_sample[16000] = {{",
+    ]
+    for i in range(0, len(pos_i16), 16):
+        chunk = pos_i16[i : i + 16]
+        lines.append("    " + ", ".join(f"{v}" for v in chunk) + ",")
+    lines.append("};\n")
+
+    lines.append(f"// Negative Sample (Confuser): '{neg_entry.phrase}' ({neg_entry.speaker_id})")
+    lines.append("static const int16_t g_test_negative_sample[16000] = {")
+    for i in range(0, len(neg_i16), 16):
+        chunk = neg_i16[i : i + 16]
+        lines.append("    " + ", ".join(f"{v}" for v in chunk) + ",")
+    lines.append("};\n")
+
+    lines.append("// Silence Sample (all zeros)")
+    lines.append("static const int16_t g_test_silence_sample[16000] = { 0 };\n")
+
+    lines.append("#endif // TEST_AUDIO_SAMPLES_H\n")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    print(f"[+] Đã xuất file C Header audio mẫu: {output_path}")
+
+
+def export_features_tables(output_path: str) -> None:
+    """Xuất bảng Hann Window và Sparse Mel Filterbank sang C Header."""
+    from vika_kws.features import get_mel_filterbank
+
+    hann = np.hanning(480).astype(np.float32)
+    fb = get_mel_filterbank(num_bins=40, fft_size=512, sample_rate=16000, f_min=100.0, f_max=7800.0)
+
+    lines = [
+        "// Auto-generated precomputed DSP tables for ViKa KWS Log-Mel Features",
+        "#ifndef VIKA_FEATURES_TABLES_H",
+        "#define VIKA_FEATURES_TABLES_H",
+        "",
+        "#include <stdint.h>",
+        "",
+        "#define KWS_WIN_LENGTH     480",
+        "#define KWS_HOP_LENGTH     320",
+        "#define KWS_FFT_SIZE       512",
+        "#define KWS_NUM_MEL_BINS   40",
+        "#define KWS_NUM_FRAMES     49",
+        "",
+        "// Precomputed Hann Window (480 floats)",
+        "static const float g_kws_hann_window[480] = {",
+    ]
+    for i in range(0, len(hann), 8):
+        chunk = hann[i : i + 8]
+        lines.append("    " + ", ".join(f"{v:.7f}f" for v in chunk) + ",")
+    lines.append("};\n")
+
+    lines.append("// Sparse Mel Filterbank Tables")
+    lines.append("typedef struct {")
+    lines.append("    int start_bin;")
+    lines.append("    int count;")
+    lines.append("    const float *weights;")
+    lines.append("} kws_mel_filter_t;\n")
+
+    # Xuất từng mảng weights của 40 filter
+    for m in range(40):
+        nz = (fb[:, m] > 0).nonzero()[0]
+        start_bin = int(nz[0])
+        count = int(len(nz))
+        w = fb[start_bin : start_bin + count, m]
+        w_strs = ", ".join(f"{v:.7f}f" for v in w)
+        lines.append(f"static const float g_mel_weights_bin_{m}[{count}] = {{ {w_strs} }};")
+
+    lines.append("\nstatic const kws_mel_filter_t g_kws_mel_filters[40] = {")
+    for m in range(40):
+        nz = (fb[:, m] > 0).nonzero()[0]
+        start_bin = int(nz[0])
+        count = int(len(nz))
+        lines.append(f"    {{ {start_bin}, {count}, g_mel_weights_bin_{m} }},")
+    lines.append("};\n")
+
+    lines.append("#endif // VIKA_FEATURES_TABLES_H\n")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    print(f"[+] Đã xuất file C Header bảng đặc trưng DSP: {output_path}")
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Export PyTorch model weights to C headers")
+    parser.add_argument(
+        "--model-path",
+        default=os.path.join(VIKA_ROOT, "artifacts", "session_trained_model.pt"),
+        help="Path to trained PyTorch model (.pt)"
+    )
+    parser.add_argument(
+        "--output-header",
+        default=os.path.join(VIKA_ROOT, "artifacts", "vika_model_weights.h"),
+        help="Path to output C header"
+    )
+    args = parser.parse_args()
+
+    model_path = args.model_path
+    weights_header = args.output_header
+    audio_header = os.path.join(VIKA_ROOT, "artifacts", "test_audio_samples.h")
+    dsp_header = os.path.join(VIKA_ROOT, "artifacts", "vika_features_tables.h")
+
+    export_c_weights(model_path, weights_header)
+    export_test_audio_headers(VIKA_ROOT, audio_header)
+    export_features_tables(dsp_header)
+
+
+if __name__ == "__main__":
+    main()

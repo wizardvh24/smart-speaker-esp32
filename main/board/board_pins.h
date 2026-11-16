@@ -17,7 +17,18 @@
 #define BOARD_SPK_I2S_DATA_GPIO     GPIO_NUM_9
 
 /* ============================================================
- * User Button (BOOT Button on ESP32-S3 Board)
+ * Touch Sensor (3-pin Digital Capacitive Touch Module: VCC, GND, I/O)
+ * ============================================================ */
+#define BOARD_TOUCH_SENSOR_GPIO     GPIO_NUM_10
+
+/* ============================================================
+ * Volume Buttons (Tactile Push Buttons: Pin -> GPIO, Pin -> GND)
+ * ============================================================ */
+#define BOARD_VOL_UP_GPIO           GPIO_NUM_1
+#define BOARD_VOL_DOWN_GPIO         GPIO_NUM_2
+
+/* ============================================================
+ * User Button (BOOT Button on ESP32-S3 Board - GPIO 0)
  * ============================================================ */
 #define BOARD_USER_BUTTON_GPIO      GPIO_NUM_0
 

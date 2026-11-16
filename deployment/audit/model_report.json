@@ -1,0 +1,122 @@
+{
+  "summary": {
+    "model_name": "WWD ViKa DS-TCN (Dilated Causal)",
+    "parameters": 13825,
+    "macs_per_frame": 240224,
+    "macs_per_clip": 18016800,
+    "receptive_frames": 65,
+    "receptive_ms": 1310
+  },
+  "audio_frontend": {
+    "sample_rate": 16000,
+    "window_samples": 24000,
+    "frame_samples": 480,
+    "hop_samples": 320,
+    "fft_size": 512,
+    "mel_bins": 40,
+    "mel_min_hz": 125,
+    "mel_max_hz": 7500,
+    "log_epsilon": 1e-06,
+    "feature_scale": 0.125,
+    "feature_zero_point": 0
+  },
+  "clip_model": {
+    "input": {
+      "name": "features",
+      "shape": [
+        1,
+        75,
+        40,
+        1
+      ],
+      "dtype": "float32"
+    },
+    "output": {
+      "name": "probability",
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "float32"
+    },
+    "total_layers": 33
+  },
+  "stream_model": {
+    "inputs": [
+      {
+        "name": "frame",
+        "shape": [
+          1,
+          1,
+          40,
+          1
+        ]
+      },
+      {
+        "name": "state_stem",
+        "shape": [
+          1,
+          2,
+          40,
+          1
+        ]
+      },
+      {
+        "name": "state_0",
+        "shape": [
+          1,
+          2,
+          19,
+          24
+        ]
+      },
+      {
+        "name": "state_1",
+        "shape": [
+          1,
+          4,
+          19,
+          32
+        ]
+      },
+      {
+        "name": "state_2",
+        "shape": [
+          1,
+          8,
+          19,
+          48
+        ]
+      },
+      {
+        "name": "state_3",
+        "shape": [
+          1,
+          16,
+          19,
+          48
+        ]
+      },
+      {
+        "name": "state_4",
+        "shape": [
+          1,
+          32,
+          19,
+          64
+        ]
+      }
+    ],
+    "output": {
+      "name": "probability",
+      "shape": [
+        1,
+        1
+      ]
+    },
+    "total_layers": 65,
+    "state_ram_floats": 64264,
+    "state_ram_bytes_float32": 257056,
+    "state_ram_bytes_int8": 64264
+  }
+}

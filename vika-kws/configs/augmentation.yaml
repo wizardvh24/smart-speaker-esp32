@@ -1,0 +1,43 @@
+# Cấu hình Tăng cường Dữ liệu (Milestone 8)
+# QUY TẮC CỐT LÕI:
+# - Chỉ áp dụng cho tập Train (sau khi chia Speaker-Disjoint).
+# - Không bao giờ áp dụng cho Validation hoặc Test set.
+# - Mọi biến đổi được giới hạn an toàn để không làm hỏng tính nhận diện của từ khóa ViKa.
+
+augmentation:
+  enabled: true
+  sample_rate: 16000
+
+  # 1. Dịch chuyển thời gian (Time Shifting)
+  time_shift:
+    enabled: true
+    max_shift_ms: 100.0       # Tối đa ±100ms (±1,600 samples)
+    mode: "zero_pad"          # "zero_pad" hoặc "roll"
+    probability: 0.6          # 60% cơ hội áp dụng trong mỗi lượt huấn luyện
+
+  # 2. Điều chỉnh âm lượng (Gain Perturbation)
+  gain:
+    enabled: true
+    min_gain: 0.75            # Giảm xấp xỉ -2.5 dB
+    max_gain: 1.25            # Tăng xấp xỉ +2.0 dB
+    clip_limit: 0.99
+    probability: 0.6
+
+  # 3. Thêm nhiễu nền (Additive Noise Injection)
+  noise:
+    enabled: true
+    snr_db_min: 10.0          # SNR tối thiểu 10 dB (giữ rõ từ khóa ViKa, không át mất)
+    snr_db_max: 25.0          # SNR tối đa 25 dB (nhiễu nhẹ)
+    noise_types:
+      - "gaussian"            # Nhiễu trắng Gauss
+      - "pink"                # Nhiễu hồng 1/f giả lập môi trường sống
+    probability: 0.6
+
+  # 4. Che mặt nạ phổ (SpecAugment)
+  spec_augment:
+    enabled: true
+    max_time_mask: 4          # Tối đa 4 khung thời gian (~80ms)
+    max_freq_mask: 4          # Tối đa 4 dải lọc tần số Mel
+    num_time_masks: 1
+    num_freq_masks: 1
+    probability: 0.4

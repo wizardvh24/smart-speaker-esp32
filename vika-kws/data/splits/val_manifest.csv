@@ -1,0 +1,63 @@
+path,label,speaker_id,accent,source,phrase,contains_vika,split
+data/processed/positive/positive_tts_en_jenny_1d292027_win_head.wav,positive,tts_en_jenny,english,tts,ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_2ef864d7_win_head_shift.wav,positive,tts_en_jenny,english,tts,ViKa,true,validation
+data/processed/negative/negative_tts_en_jenny_6752ad8b_win_00.wav,negative,tts_en_jenny,english,tts,Vi ba,false,validation
+data/processed/positive/positive_tts_en_jenny_9714ab4b_win_tail.wav,positive,tts_en_jenny,english,tts,Hello ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_1693ac37_win_tail_shift.wav,positive,tts_en_jenny,english,tts,Hello ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_e89b2aab_win_tail.wav,positive,tts_en_jenny,english,tts,Hey ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_849c4c5e_win_tail_shift.wav,positive,tts_en_jenny,english,tts,Hey ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_8e1e0351_win_tail.wav,positive,tts_en_jenny,english,tts,Ok ViKa,true,validation
+data/processed/positive/positive_tts_en_jenny_4399699a_win_tail_shift.wav,positive,tts_en_jenny,english,tts,Ok ViKa,true,validation
+data/processed/negative/negative_tts_en_jenny_fb82eb75_win_00.wav,negative,tts_en_jenny,english,tts,Ti ca,false,validation
+data/processed/negative/negative_tts_en_jenny_5c66b099_win_00.wav,negative,tts_en_jenny,english,tts,Phi ca,false,validation
+data/processed/negative/negative_tts_en_jenny_de300b36_win_00.wav,negative,tts_en_jenny,english,tts,Pi ca,false,validation
+data/processed/negative/negative_tts_en_jenny_34be14c7_win_00.wav,negative,tts_en_jenny,english,tts,Vi na,false,validation
+data/processed/negative/negative_tts_en_jenny_ba6738ac_win_00.wav,negative,tts_en_jenny,english,tts,Vi la,false,validation
+data/processed/negative/negative_tts_en_jenny_f6c4c87c_win_00.wav,negative,tts_en_jenny,english,tts,Vi ta,false,validation
+data/processed/negative/negative_tts_en_jenny_b184f147_win_00.wav,negative,tts_en_jenny,english,tts,Ki ca,false,validation
+data/processed/negative/negative_tts_en_jenny_b9905447_win_00.wav,negative,tts_en_jenny,english,tts,Mi ca,false,validation
+data/processed/negative/negative_tts_en_jenny_38be2472_win_00.wav,negative,tts_en_jenny,english,tts,Si ca,false,validation
+data/processed/negative/negative_tts_en_jenny_f1fb938a_win_00.wav,negative,tts_en_jenny,english,tts,Li ka,false,validation
+data/processed/negative/negative_tts_en_jenny_0a5f6be6_win_00.wav,negative,tts_en_jenny,english,tts,Vi sai,false,validation
+data/processed/negative/negative_tts_en_jenny_d262cba5_win_00.wav,negative,tts_en_jenny,english,tts,Pizza,false,validation
+data/processed/negative/negative_tts_en_jenny_4debcd8b_win_00.wav,negative,tts_en_jenny,english,tts,Chi ca go,false,validation
+data/processed/positive/positive_spk_central_f01_ce48c89b_win_head.wav,positive,spk_central_f01,central,human,ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_fcf3527c_win_head_shift.wav,positive,spk_central_f01,central,human,ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_85fd6417_win_head.wav,positive,spk_central_f01,central,human,ViKa ơi,true,validation
+data/processed/positive/positive_spk_central_f01_c60047b8_win_head_shift.wav,positive,spk_central_f01,central,human,ViKa ơi,true,validation
+data/processed/positive/positive_spk_central_f01_f46aa958_win_tail.wav,positive,spk_central_f01,central,human,Này ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_d3e70d3d_win_tail_shift.wav,positive,spk_central_f01,central,human,Này ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_134d536f_win_tail.wav,positive,spk_central_f01,central,human,Hello ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_c58dfe36_win_tail_shift.wav,positive,spk_central_f01,central,human,Hello ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_71a2bc34_win_head.wav,positive,spk_central_f01,central,human,"ViKa, bật đèn phòng khách",true,validation
+data/processed/positive/positive_spk_central_f01_4bb5e2b2_win_head_shift.wav,positive,spk_central_f01,central,human,"ViKa, bật đèn phòng khách",true,validation
+data/processed/positive/positive_spk_central_f01_33d51860_win_head.wav,positive,spk_central_f01,central,human,"ViKa, mấy giờ rồi",true,validation
+data/processed/positive/positive_spk_central_f01_21ff83e9_win_head_shift.wav,positive,spk_central_f01,central,human,"ViKa, mấy giờ rồi",true,validation
+data/processed/positive/positive_spk_central_f01_b43e972f_win_head.wav,positive,spk_central_f01,central,human,"ViKa, thời tiết hôm nay thế nào",true,validation
+data/processed/positive/positive_spk_central_f01_481095a1_win_head_shift.wav,positive,spk_central_f01,central,human,"ViKa, thời tiết hôm nay thế nào",true,validation
+data/processed/positive/positive_spk_central_f01_bd057cee_win_peak_4.wav,positive,spk_central_f01,central,human,"Này ViKa, bật quạt lên giúp tôi",true,validation
+data/processed/positive/positive_spk_central_f01_90e69abd_win_peak_2.wav,positive,spk_central_f01,central,human,"Em ơi ViKa, cho tôi hỏi đường",true,validation
+data/processed/positive/positive_spk_central_f01_6f4b4a78_win_tail.wav,positive,spk_central_f01,central,human,"Bật đèn phòng khách đi, ViKa",true,validation
+data/processed/positive/positive_spk_central_f01_233d40b5_win_tail_shift.wav,positive,spk_central_f01,central,human,"Bật đèn phòng khách đi, ViKa",true,validation
+data/processed/positive/positive_spk_central_f01_e4bbc1c0_win_tail.wav,positive,spk_central_f01,central,human,Mấy giờ rồi hả ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_b85bd6c1_win_tail_shift.wav,positive,spk_central_f01,central,human,Mấy giờ rồi hả ViKa,true,validation
+data/processed/positive/positive_spk_central_f01_f19cd2c6_win_tail.wav,positive,spk_central_f01,central,human,"Tắt tivi giúp tôi nhé, ViKa",true,validation
+data/processed/positive/positive_spk_central_f01_2b99a24d_win_tail_shift.wav,positive,spk_central_f01,central,human,"Tắt tivi giúp tôi nhé, ViKa",true,validation
+data/processed/negative/negative_spk_central_f01_15351c5c_win_00.wav,negative,spk_central_f01,central,human,Ví da,false,validation
+data/processed/negative/negative_spk_central_f01_f69db2a4_win_01.wav,negative,spk_central_f01,central,human,Ví da,false,validation
+data/processed/negative/negative_spk_central_f01_5d205652_win_00.wav,negative,spk_central_f01,central,human,Pizza,false,validation
+data/processed/negative/negative_spk_central_f01_3e4034c8_win_01.wav,negative,spk_central_f01,central,human,Pizza,false,validation
+data/processed/negative/negative_spk_central_f01_30172e35_win_00.wav,negative,spk_central_f01,central,human,Đi cà phê,false,validation
+data/processed/negative/negative_spk_central_f01_383c11fb_win_01.wav,negative,spk_central_f01,central,human,Đi cà phê,false,validation
+data/processed/negative/negative_spk_central_f01_0dda52b4_win_00.wav,negative,spk_central_f01,central,human,Vị khách,false,validation
+data/processed/negative/negative_spk_central_f01_d1f1efc9_win_01.wav,negative,spk_central_f01,central,human,Vị khách,false,validation
+data/processed/negative/negative_spk_central_f01_b890f0bc_win_00.wav,negative,spk_central_f01,central,human,Bật đèn phòng khách lên,false,validation
+data/processed/negative/negative_spk_central_f01_a4fe56ee_win_01.wav,negative,spk_central_f01,central,human,Bật đèn phòng khách lên,false,validation
+data/processed/negative/negative_spk_central_f01_f4bbd6be_win_00.wav,negative,spk_central_f01,central,human,Thời tiết hôm nay thế nào,false,validation
+data/processed/negative/negative_spk_central_f01_270fef0c_win_01.wav,negative,spk_central_f01,central,human,Thời tiết hôm nay thế nào,false,validation
+data/processed/negative/negative_spk_central_f01_e3772192_win_00.wav,negative,spk_central_f01,central,human,Mấy giờ rồi bạn ơi,false,validation
+data/processed/negative/negative_spk_central_f01_df6a1b23_win_01.wav,negative,spk_central_f01,central,human,Mấy giờ rồi bạn ơi,false,validation
+data/processed/negative/negative_spk_central_f01_4139cbb4_win_00.wav,negative,spk_central_f01,central,human,Xin chào cả nhà,false,validation
+data/processed/negative/negative_spk_central_f01_4c61384f_win_01.wav,negative,spk_central_f01,central,human,Xin chào cả nhà,false,validation
+data/processed/negative/negative_spk_central_f01_d799542b_win_00.wav,negative,spk_central_f01,central,human,Chúc ngủ ngon,false,validation
+data/processed/negative/negative_spk_central_f01_2bb73b2e_win_01.wav,negative,spk_central_f01,central,human,Chúc ngủ ngon,false,validation

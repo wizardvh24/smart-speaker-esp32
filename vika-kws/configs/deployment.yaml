@@ -1,0 +1,19 @@
+# Cấu hình triển khai nhúng trên vi điều khiển ESP32-S3
+target:
+  mcu: "ESP32-S3"
+  toolchain: "xtensa-esp32s3-elf"
+  idf_version: "v6.0"
+  runtime: "esp-tflite-micro"
+  enable_esp_nn: true             # Kích hoạt tăng tốc vector phần cứng
+
+memory:
+  tensor_arena_bytes: 36864       # 36 KB
+  sliding_buffer_samples: 16000   # 1.0s @ 16kHz
+  preroll_buffer_samples: 6400    # 400ms @ 16kHz
+
+freertos:
+  kws_task_priority: 4
+  kws_task_core: 1
+  kws_task_stack_bytes: 6144
+  capture_task_priority: 6
+  capture_task_core: 1

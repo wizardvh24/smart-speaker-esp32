@@ -2,8 +2,9 @@
 #include "audio_input.h"
 #include "audio_output.h"
 #include "audio_types.h"
+#include "audio_dispatcher.h"
 #include "websocket_client.h"
-
+#include "vika_kws_v2.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -16,10 +17,9 @@
 
 static const char *TAG = "VOICE";
 
-#define MIC_RINGBUF_SIZE (65536)  // 64KB đệm RingBuffer nội bộ SRAM (~2.05s audio)
-#define UPLINK_MAX_CHUNK (3200)   // 100ms (3200 bytes) mỗi WebSocket frame - kích hoạt TCP immediate ACK
+#define MIC_RINGBUF_SIZE (12288)  // 12KB đệm RingBuffer nội bộ SRAM (~384ms audio, vừa khít 15 frames pre-roll)
+#define UPLINK_MAX_CHUNK (1920)   // 60ms (1920 bytes) mỗi WebSocket frame - kích hoạt TCP immediate ACK
 
-static TaskHandle_t capture_task_handle = NULL;
 static TaskHandle_t send_task_handle = NULL;
 static RingbufHandle_t mic_ringbuf = NULL;
 
@@ -27,74 +27,32 @@ static volatile bool is_capturing = false;
 static volatile bool is_streaming = false;
 static uint32_t session_duration_sec = 0;
 
-/*
- * Luồng 1 (Thread 1): mic_capture_task (Priority 6)
- * - Chuyên tâm đọc I2S RX DMA từ micro INMP441 đúng nhịp 20ms (320 mẫu int16 = 640 bytes).
- * - Đẩy ngay vào buffer với timeout = 0 (NON-BLOCKING) để tuyệt đối không làm trễ hoặc tràn phần cứng DMA.
- * - Luồng này hoàn toàn độc lập với tốc độ mạng Wi-Fi.
- */
-static void mic_capture_task(void *pvParameters)
+// KWS Queue handle — được đặt từ main qua voice_session_set_kws_queue()
+static QueueHandle_t s_kws_queue_handle = NULL;
+
+void voice_session_set_kws_queue(QueueHandle_t kws_queue)
 {
-    int16_t pcm_frame[AUDIO_SAMPLES_PER_FRAME]; // 320 mẫu = 640 bytes (20ms)
-    size_t samples_read = 0;
-    uint32_t captured_frames = 0;
-    uint32_t dropped_frames = 0;
-    uint32_t target_frames = (session_duration_sec > 0) ? (session_duration_sec * 50) : 0;
+    s_kws_queue_handle = kws_queue;
+}
 
-    ESP_LOGI(TAG, "Mic Capture Task started (Priority 6, RingBuf 64KB)");
-
-    while (is_capturing) {
-        esp_err_t ret = audio_input_read(
-            pcm_frame,
-            AUDIO_SAMPLES_PER_FRAME,
-            &samples_read,
-            pdMS_TO_TICKS(1000)
-        );
-
-        if (ret != ESP_OK || samples_read == 0) {
-            ESP_LOGE(TAG, "audio_input_read failed: %s (%d)", esp_err_to_name(ret), ret);
-            vTaskDelay(pdMS_TO_TICKS(10));
-            continue;
-        }
-
-        size_t bytes_to_send = samples_read * sizeof(int16_t);
-        /* Ghi vào buffer không block (0 ticks) để bảo toàn nhịp đọc I2S phần cứng */
-        BaseType_t res = xRingbufferSend(
-            mic_ringbuf,
-            pcm_frame,
-            bytes_to_send,
-            0
-        );
-
-        if (res != pdTRUE) {
-            dropped_frames++;
-            if (dropped_frames % 50 == 1) {
-                ESP_LOGW(TAG, "Mic RingBuffer FULL! Frame dropped (%lu total)", (unsigned long)dropped_frames);
-            }
+esp_err_t voice_session_init(void)
+{
+    if (mic_ringbuf == NULL) {
+        mic_ringbuf = xRingbufferCreate(MIC_RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF);
+        if (mic_ringbuf != NULL) {
+            ESP_LOGI(TAG, "Audio Uplink RingBuffer pre-allocated at boot (%d KB)", MIC_RINGBUF_SIZE / 1024);
         } else {
-            captured_frames++;
-        }
-
-        if (target_frames > 0 && captured_frames >= target_frames) {
-            ESP_LOGI(TAG, "Mic capture reached target: %lu frames (%.2fs)",
-                     (unsigned long)captured_frames, (double)captured_frames * 0.02);
-            break;
+            ESP_LOGE(TAG, "Failed to pre-allocate Uplink RingBuffer at boot!");
+            return ESP_ERR_NO_MEM;
         }
     }
-
-    ESP_LOGI(TAG, "Mic capture finished. Captured: %lu frames, Dropped: %lu frames",
-             (unsigned long)captured_frames, (unsigned long)dropped_frames);
-    audio_input_stop();
-    is_capturing = false;
-
-    capture_task_handle = NULL;
-    vTaskDelete(NULL);
+    return ESP_OK;
 }
 
 /*
- * Task 2: mic_send_task (Priority 4)
- * Rút dữ liệu từ RingBuffer và gửi liên tục không delay nhân tạo để dọn sạch buffer ngay khi có dữ liệu.
- * Tốc độ gửi mạng luôn nhanh hơn tốc độ mic thu -> RingBuffer luôn thông thoáng, 0% bị drop!
+ * Task: mic_send_task (Priority 4)
+ * Rút dữ liệu từ RingBuffer (bao gồm 600ms Pre-roll và live frames từ Single-Reader Dispatcher)
+ * và gửi liên tục qua WebSocket lên server.
  */
 static void mic_send_task(void *pvParameters)
 {
@@ -102,12 +60,13 @@ static void mic_send_task(void *pvParameters)
     uint32_t log_counter_bytes = 0;
     double sum_rms = 0.0;
     uint32_t rms_frames_count = 0;
+    uint32_t target_bytes = (session_duration_sec > 0) ? (session_duration_sec * 32000) : 0;
 
     ESP_LOGI(TAG, "Mic WebSocket Send Task started (Drain Mode, Max Chunk %dB)", UPLINK_MAX_CHUNK);
 
     while (is_streaming) {
         size_t item_size = 0;
-        /* Rút dữ liệu có sẵn trong RingBuffer (tối đa 2560 bytes = 80ms) */
+        /* Rút dữ liệu có sẵn trong RingBuffer (tối đa 3200 bytes = 100ms) */
         void *item = xRingbufferReceiveUpTo(
             mic_ringbuf,
             &item_size,
@@ -123,7 +82,7 @@ static void mic_send_task(void *pvParameters)
             for (size_t i = 0; i < sample_count; i++) {
                 sum_sq += (int64_t)samples[i] * samples[i];
             }
-            double frame_rms = sqrt((double)sum_sq / sample_count);
+            double frame_rms = sqrt((double)sum_sq / (double)sample_count);
             sum_rms += frame_rms;
             rms_frames_count++;
 
@@ -150,8 +109,16 @@ static void mic_send_task(void *pvParameters)
                 sum_rms = 0.0;
                 rms_frames_count = 0;
             }
+
+            /* Kiểm tra nếu đạt giới hạn thời gian ghi âm */
+            if (target_bytes > 0 && total_bytes_sent >= target_bytes && is_capturing) {
+                ESP_LOGI(TAG, "Mic capture reached target: %lu bytes (%.2fs)",
+                         (unsigned long)total_bytes_sent, (double)total_bytes_sent / 32000.0);
+                audio_dispatcher_stop_uplink();
+                is_capturing = false;
+            }
         } else {
-            /* RingBuffer đang trống: nếu capture task đã kết thúc thì hoàn thành gửi */
+            /* RingBuffer đang trống: nếu capture đã kết thúc thì hoàn tất phiên gửi */
             if (!is_capturing) {
                 ESP_LOGI(TAG, "All audio frames drained and sent successfully!");
                 break;
@@ -175,8 +142,15 @@ static void mic_send_task(void *pvParameters)
     ESP_LOGI(TAG, "==================================================");
 
     if (mic_ringbuf != NULL) {
-        vRingbufferDelete(mic_ringbuf);
-        mic_ringbuf = NULL;
+        vRingbufferReset(mic_ringbuf);
+    }
+
+    // Reset KWS state để tái bắt đầu lắng nghe wake word
+    vika_v2_reset();
+    // Đăng ký lại KWS queue vào dispatcher để tiếp tục idle listening
+    if (s_kws_queue_handle != NULL) {
+        audio_dispatcher_register_kws_queue(s_kws_queue_handle);
+        ESP_LOGI(TAG, "[KWS] Queue re-registered, back to idle listening mode.");
     }
 
     send_task_handle = NULL;
@@ -197,20 +171,24 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
 
     session_duration_sec = duration_sec;
 
-    /* 1. Tạo RingBuffer 64KB đệm audio uplink (~2.05s) */
+    /* 1. Đảm bảo RingBuffer đã sẵn sàng và xóa sạch dữ liệu cũ */
     if (mic_ringbuf == NULL) {
-        mic_ringbuf = xRingbufferCreate(MIC_RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF);
-        if (mic_ringbuf != NULL) {
-            ESP_LOGI(TAG, "Allocated 64KB RingBuffer in Internal SRAM (~2.05s audio buffer)");
-        } else {
-            ESP_LOGE(TAG, "Failed to allocate 64KB RingBuffer for mic uplink");
+        voice_session_init();
+        if (mic_ringbuf == NULL) {
+            ESP_LOGE(TAG, "Failed to initialize Uplink RingBuffer");
             return ESP_ERR_NO_MEM;
         }
+    } else {
+        vRingbufferReset(mic_ringbuf);
     }
 
-    /* 2. Khởi tạo và bật Audio Input */
-    ESP_ERROR_CHECK(audio_input_init());
-    ESP_ERROR_CHECK(audio_input_start());
+    /* 2. Bắt đầu luồng chuyển tiếp Single-Reader & Xả Pre-roll vào RingBuffer */
+    is_capturing = true;
+    is_streaming = true;
+    audio_dispatcher_start_uplink(mic_ringbuf);
+    // Dừng feeding KWS queue trong suốt phiên uplink (Dispatcher đã handle bằng else-if
+    // nhưng unregister để không lãng phí stack KWS task và tránh race condition)
+    audio_dispatcher_unregister_kws_queue();
 
     /* 3. Gửi thông báo audio_start qua WebSocket */
     const char *audio_start_payload =
@@ -218,20 +196,8 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
     ESP_LOGI(TAG, "Sending audio_start JSON to server");
     websocket_client_send_text(audio_start_payload, strlen(audio_start_payload));
 
-    /* 4. Khởi động Producer & Consumer tasks */
-    is_capturing = true;
-    is_streaming = true;
-
-    BaseType_t ret1 = xTaskCreate(
-        mic_capture_task,
-        "mic_capture_task",
-        4096,
-        NULL,
-        6, // Priority cao để đọc DMA đều đặn
-        &capture_task_handle
-    );
-
-    BaseType_t ret2 = xTaskCreate(
+    /* 4. Khởi động Send task chuyển tiếp mạng */
+    BaseType_t ret = xTaskCreate(
         mic_send_task,
         "mic_send_task",
         4096,
@@ -240,11 +206,11 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
         &send_task_handle
     );
 
-    if (ret1 != pdPASS || ret2 != pdPASS) {
-        ESP_LOGE(TAG, "Failed to create mic tasks");
+    if (ret != pdPASS) {
+        ESP_LOGE(TAG, "Failed to create mic send task");
         is_capturing = false;
         is_streaming = false;
-        audio_input_stop();
+        audio_dispatcher_stop_uplink();
         if (mic_ringbuf != NULL) {
             vRingbufferDelete(mic_ringbuf);
             mic_ringbuf = NULL;
@@ -262,8 +228,9 @@ esp_err_t voice_session_start_streaming(void)
 
 esp_err_t voice_session_stop_streaming(void)
 {
+    audio_dispatcher_stop_uplink();
     is_capturing = false;
-    is_streaming = false;
+    vika_v2_reset();
     return ESP_OK;
 }
 
@@ -275,7 +242,7 @@ bool voice_session_is_streaming(void)
 void voice_session_handle_user_trigger(void)
 {
     ESP_LOGI(TAG, "--------------------------------------------------");
-    ESP_LOGI(TAG, "[BUTTON TRIGGER] User Interaction Event received");
+    ESP_LOGI(TAG, "[TRIGGER] User Interaction Event received");
 
     // 1. Nếu loa đang phát (DOWNLINK ACTIVE) -> Dừng phát ngay (Barge-in / Stop Talking)!
     if (audio_output_is_active()) {

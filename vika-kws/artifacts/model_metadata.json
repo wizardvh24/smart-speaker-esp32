@@ -1,0 +1,40 @@
+{
+  "model_name": "vika-kws-dscnnsmall",
+  "version": "1.0.0",
+  "architecture": "DSCNNSmall",
+  "parameters": 5314,
+  "format": "TensorFlow Lite FlatBuffers (INT8)",
+  "magic": "TFL3",
+  "schema_version": 3,
+  "size_bytes": 5752,
+  "size_kb": 5.62,
+  "input": {
+    "name": "input_logmel",
+    "shape": [
+      1,
+      49,
+      40,
+      1
+    ],
+    "dtype": "int8",
+    "features": "49 time frames x 40 Mel filterbanks",
+    "sample_rate": 16000,
+    "window_duration_ms": 1000
+  },
+  "output": {
+    "name": "output_probabilities",
+    "shape": [
+      1,
+      2
+    ],
+    "classes": [
+      "other",
+      "vika"
+    ]
+  },
+  "target_hardware": {
+    "chip": "ESP32-S3",
+    "recommended_arena_size_kb": 32,
+    "zero_psram_required": true
+  }
+}

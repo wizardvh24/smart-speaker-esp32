@@ -1,0 +1,88 @@
+{
+  "seed": 20261104,
+  "dataset": {
+    "root": "/mnt/IPCamSSD/AnVV/Dataset/WWD_vika_100k",
+    "foreground_manifest": "foreground.jsonl",
+    "negative_manifest": "noise.jsonl",
+    "packed_pcm": "audio.pcm",
+    "long_negative_manifest": null,
+    "rir_manifest": "rir.jsonl",
+    "max_training_items": null
+  },
+  "audio": {
+    "sample_rate": 16000,
+    "window_samples": 24000,
+    "frame_samples": 480,
+    "hop_samples": 320,
+    "fft_size": 512,
+    "mel_bins": 40,
+    "mel_min_hz": 125,
+    "mel_max_hz": 7500,
+    "log_epsilon": 1e-06,
+    "feature_scale": 0.125,
+    "feature_zero_point": 0
+  },
+  "model": {
+    "stem_filters": 24,
+    "block_filters": [
+      32,
+      48,
+      48,
+      64,
+      64
+    ],
+    "dilations": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "max_parameters": 60000,
+    "max_int8_bytes": 81920,
+    "max_arena_bytes": 102400
+  },
+  "train": {
+    "epochs": 35,
+    "batch_size": 64,
+    "steps_per_epoch": 500,
+    "learning_rate": 0.001,
+    "negative_positive_ratio": 10,
+    "focal_gamma": 0.0,
+    "hard_negative_every_epochs": 5,
+    "hard_negative_count": 500,
+    "noise_snr_db": [
+      0,
+      20
+    ],
+    "speed": [
+      0.9,
+      1.1
+    ],
+    "time_shift_samples": 1600,
+    "gain_db": [
+      -6,
+      6
+    ],
+    "specaugment": false,
+    "qat": true,
+    "qat_epochs": 5,
+    "qat_learning_rate": 0.0001,
+    "representative_samples": 128
+  },
+  "postprocess": {
+    "average_frames": 3,
+    "cooldown_seconds": 1.5,
+    "target_false_accepts_per_hour": 1.0,
+    "strict_false_accepts_per_hour": 0.1
+  },
+  "firmware": {
+    "i2s_bclk_gpio": -1,
+    "i2s_ws_gpio": -1,
+    "i2s_din_gpio": -1,
+    "psram": true,
+    "tensor_arena_bytes": 102400,
+    "inference_core": 1
+  },
+  "frames_per_clip": 75
+}

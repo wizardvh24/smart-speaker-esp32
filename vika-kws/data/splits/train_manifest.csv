@@ -1,0 +1,238 @@
+path,label,speaker_id,accent,source,phrase,contains_vika,split
+data/processed/positive/positive_tts_vn_hoaimy_0f270a1e_win_head.wav,positive,tts_vn_hoaimy,north,tts,ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_093c8660_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_d8cea566_win_head.wav,positive,tts_vn_hoaimy,north,tts,ViKa ơi,true,train
+data/processed/positive/positive_tts_vn_hoaimy_08ece592_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,ViKa ơi,true,train
+data/processed/positive/positive_tts_vn_hoaimy_330228f2_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_tts_vn_hoaimy_3e6a4574_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_tts_vn_hoaimy_1063402a_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, tắt điều hòa đi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_c89dc96c_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, tắt điều hòa đi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_ece97d9a_win_peak_5.wav,positive,tts_vn_hoaimy,north,tts,"Này ViKa, bật quạt lên giúp tôi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_9d472426_win_peak_5.wav,positive,tts_vn_hoaimy,north,tts,"Em ơi ViKa, cho tôi hỏi đường",true,train
+data/processed/positive/positive_tts_vn_hoaimy_e232c840_win_tail.wav,positive,tts_vn_hoaimy,north,tts,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_tts_vn_hoaimy_56015379_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_tts_vn_hoaimy_c2f79d74_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Mấy giờ rồi hả ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_5fc2abaf_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Mấy giờ rồi hả ViKa,true,train
+data/processed/negative/negative_tts_vn_hoaimy_61709592_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi ba,false,train
+data/processed/negative/negative_tts_vn_hoaimy_2592aafd_win_00.wav,negative,tts_vn_hoaimy,north,tts,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_tts_vn_hoaimy_2dc728fc_win_01.wav,negative,tts_vn_hoaimy,north,tts,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_tts_vn_hoaimy_80406b44_win_00.wav,negative,tts_vn_hoaimy,north,tts,Tắt điều hòa phòng ngủ,false,train
+data/processed/negative/negative_tts_vn_hoaimy_132798be_win_01.wav,negative,tts_vn_hoaimy,north,tts,Tắt điều hòa phòng ngủ,false,train
+data/processed/positive/positive_tts_vn_hoaimy_f4c3a937_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Này ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_6baab0f0_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Này ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_f7956f3e_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Hello ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_ba5f7fa4_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Hello ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_807beb8e_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Hey ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_3bd19fde_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Hey ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_e838860c_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Ok ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_84d25204_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Ok ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_cee030e8_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_ec4bd816_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_5375d520_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, mở nhạc trữ tình",true,train
+data/processed/positive/positive_tts_vn_hoaimy_412e16a6_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, mở nhạc trữ tình",true,train
+data/processed/positive/positive_tts_vn_hoaimy_422b48b8_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_tts_vn_hoaimy_a3a5d531_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_tts_vn_hoaimy_e9da3832_win_head.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, đặt báo thức bảy giờ sáng",true,train
+data/processed/positive/positive_tts_vn_hoaimy_1972610c_win_head_shift.wav,positive,tts_vn_hoaimy,north,tts,"ViKa, đặt báo thức bảy giờ sáng",true,train
+data/processed/positive/positive_tts_vn_hoaimy_3969ae6a_win_peak_5.wav,positive,tts_vn_hoaimy,north,tts,"Bác ViKa ơi, kể chuyện cười đi",true,train
+data/processed/positive/positive_tts_vn_hoaimy_dfeb13e8_win_peak_1.wav,positive,tts_vn_hoaimy,north,tts,"Này ViKa ơi, tăng âm lượng lên",true,train
+data/processed/positive/positive_tts_vn_hoaimy_0722a9cd_win_peak_5.wav,positive,tts_vn_hoaimy,north,tts,"Alo ViKa, có nghe thấy tôi nói không",true,train
+data/processed/positive/positive_tts_vn_hoaimy_6e23a44c_win_tail.wav,positive,tts_vn_hoaimy,north,tts,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/positive/positive_tts_vn_hoaimy_f4665239_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/positive/positive_tts_vn_hoaimy_98eaa0a6_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Hôm nay trời có mưa không ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_8956e10a_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Hôm nay trời có mưa không ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_41c3bd28_win_tail.wav,positive,tts_vn_hoaimy,north,tts,Hát một bài đi ViKa,true,train
+data/processed/positive/positive_tts_vn_hoaimy_d8210b96_win_tail_shift.wav,positive,tts_vn_hoaimy,north,tts,Hát một bài đi ViKa,true,train
+data/processed/negative/negative_tts_vn_hoaimy_c85249ac_win_00.wav,negative,tts_vn_hoaimy,north,tts,Ti ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_a262f195_win_00.wav,negative,tts_vn_hoaimy,north,tts,Phi ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_bb51c9d7_win_00.wav,negative,tts_vn_hoaimy,north,tts,Đi ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_5e9c4d76_win_00.wav,negative,tts_vn_hoaimy,north,tts,Pi ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_235397d0_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi na,false,train
+data/processed/negative/negative_tts_vn_hoaimy_138e322a_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi la,false,train
+data/processed/negative/negative_tts_vn_hoaimy_a8bbbf43_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi ta,false,train
+data/processed/negative/negative_tts_vn_hoaimy_8a09c7b2_win_00.wav,negative,tts_vn_hoaimy,north,tts,Ki ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_20cdf91e_win_00.wav,negative,tts_vn_hoaimy,north,tts,Mi ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_12d54729_win_00.wav,negative,tts_vn_hoaimy,north,tts,Si ca,false,train
+data/processed/negative/negative_tts_vn_hoaimy_6546a7d2_win_00.wav,negative,tts_vn_hoaimy,north,tts,Li ka,false,train
+data/processed/negative/negative_tts_vn_hoaimy_2b1bd4f8_win_00.wav,negative,tts_vn_hoaimy,north,tts,Ví da,false,train
+data/processed/negative/negative_tts_vn_hoaimy_31d4f333_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi sai,false,train
+data/processed/negative/negative_tts_vn_hoaimy_3b5f3069_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vị giác,false,train
+data/processed/negative/negative_tts_vn_hoaimy_ade9c6c1_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vị khách,false,train
+data/processed/negative/negative_tts_vn_hoaimy_66a845e4_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi mô,false,train
+data/processed/negative/negative_tts_vn_hoaimy_bda10325_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi tính,false,train
+data/processed/negative/negative_tts_vn_hoaimy_d593e297_win_00.wav,negative,tts_vn_hoaimy,north,tts,Vi rút,false,train
+data/processed/negative/negative_tts_vn_hoaimy_157d9f8c_win_00.wav,negative,tts_vn_hoaimy,north,tts,Pizza,false,train
+data/processed/negative/negative_tts_vn_hoaimy_6576f786_win_00.wav,negative,tts_vn_hoaimy,north,tts,Đi cà phê,false,train
+data/processed/negative/negative_tts_vn_hoaimy_76b98668_win_00.wav,negative,tts_vn_hoaimy,north,tts,Kê gà,false,train
+data/processed/negative/negative_tts_vn_hoaimy_b97ea1b0_win_00.wav,negative,tts_vn_hoaimy,north,tts,Chi ca go,false,train
+data/processed/negative/negative_tts_vn_hoaimy_ba430dcf_win_00.wav,negative,tts_vn_hoaimy,north,tts,Tỉ giá,false,train
+data/processed/negative/negative_tts_vn_hoaimy_7660396d_win_00.wav,negative,tts_vn_hoaimy,north,tts,Mở quạt số hai,false,train
+data/processed/negative/negative_tts_vn_hoaimy_9c5b6e11_win_01.wav,negative,tts_vn_hoaimy,north,tts,Mở quạt số hai,false,train
+data/processed/negative/negative_tts_vn_hoaimy_4d4bb083_win_00.wav,negative,tts_vn_hoaimy,north,tts,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_tts_vn_hoaimy_6e8bd454_win_01.wav,negative,tts_vn_hoaimy,north,tts,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_tts_vn_hoaimy_4bcae5a6_win_00.wav,negative,tts_vn_hoaimy,north,tts,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_tts_vn_hoaimy_2e820ae1_win_01.wav,negative,tts_vn_hoaimy,north,tts,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_tts_vn_hoaimy_53ba045c_win_00.wav,negative,tts_vn_hoaimy,north,tts,Hôm nay trời nắng hay mưa,false,train
+data/processed/negative/negative_tts_vn_hoaimy_3920bfdf_win_01.wav,negative,tts_vn_hoaimy,north,tts,Hôm nay trời nắng hay mưa,false,train
+data/processed/negative/negative_tts_vn_hoaimy_1a6deb7a_win_00.wav,negative,tts_vn_hoaimy,north,tts,Hát cho tôi nghe một bài hát,false,train
+data/processed/negative/negative_tts_vn_hoaimy_c92d4eaf_win_01.wav,negative,tts_vn_hoaimy,north,tts,Hát cho tôi nghe một bài hát,false,train
+data/processed/negative/negative_tts_vn_hoaimy_bef0d0fc_win_00.wav,negative,tts_vn_hoaimy,north,tts,Kể một câu chuyện cổ tích,false,train
+data/processed/negative/negative_tts_vn_hoaimy_31b8c9fd_win_01.wav,negative,tts_vn_hoaimy,north,tts,Kể một câu chuyện cổ tích,false,train
+data/processed/negative/negative_tts_vn_hoaimy_171e1e02_win_00.wav,negative,tts_vn_hoaimy,north,tts,Chúc ngủ ngon,false,train
+data/processed/negative/negative_tts_vn_hoaimy_c970faf8_win_00.wav,negative,tts_vn_hoaimy,north,tts,Bạn tên là gì,false,train
+data/processed/negative/negative_tts_vn_hoaimy_f63f472d_win_01.wav,negative,tts_vn_hoaimy,north,tts,Bạn tên là gì,false,train
+data/processed/negative/negative_tts_vn_hoaimy_dafe558f_win_00.wav,negative,tts_vn_hoaimy,north,tts,Có ai ở nhà không,false,train
+data/processed/negative/negative_tts_vn_hoaimy_bed7fff5_win_01.wav,negative,tts_vn_hoaimy,north,tts,Có ai ở nhà không,false,train
+data/processed/negative/negative_tts_vn_hoaimy_b6aa8c00_win_00.wav,negative,tts_vn_hoaimy,north,tts,Báo thức lúc sáu giờ sáng,false,train
+data/processed/negative/negative_tts_vn_hoaimy_17a0b6a6_win_01.wav,negative,tts_vn_hoaimy,north,tts,Báo thức lúc sáu giờ sáng,false,train
+data/processed/negative/negative_tts_vn_hoaimy_c4ae7458_win_00.wav,negative,tts_vn_hoaimy,north,tts,Tăng âm lượng lên một chút,false,train
+data/processed/negative/negative_tts_vn_hoaimy_ad950631_win_01.wav,negative,tts_vn_hoaimy,north,tts,Tăng âm lượng lên một chút,false,train
+data/processed/negative/negative_tts_vn_hoaimy_9e9970e0_win_00.wav,negative,tts_vn_hoaimy,north,tts,Xin chào mọi người,false,train
+data/processed/negative/negative_tts_vn_hoaimy_1e26fe79_win_01.wav,negative,tts_vn_hoaimy,north,tts,Xin chào mọi người,false,train
+data/processed/positive/positive_tts_vn_namminh_297c8733_win_head.wav,positive,tts_vn_namminh,north,tts,ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_dc91f2cb_win_head_shift.wav,positive,tts_vn_namminh,north,tts,ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_67e7fefb_win_head.wav,positive,tts_vn_namminh,north,tts,ViKa ơi,true,train
+data/processed/positive/positive_tts_vn_namminh_3a99d964_win_head_shift.wav,positive,tts_vn_namminh,north,tts,ViKa ơi,true,train
+data/processed/positive/positive_tts_vn_namminh_9808b2d9_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_tts_vn_namminh_abced17c_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_tts_vn_namminh_1e0fe71e_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, tắt điều hòa đi",true,train
+data/processed/positive/positive_tts_vn_namminh_eca2bbd6_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, tắt điều hòa đi",true,train
+data/processed/positive/positive_tts_vn_namminh_4a12b52a_win_peak_6.wav,positive,tts_vn_namminh,north,tts,"Này ViKa, bật quạt lên giúp tôi",true,train
+data/processed/positive/positive_tts_vn_namminh_63e4b2de_win_peak_5.wav,positive,tts_vn_namminh,north,tts,"Em ơi ViKa, cho tôi hỏi đường",true,train
+data/processed/positive/positive_tts_vn_namminh_7cf5fd91_win_tail.wav,positive,tts_vn_namminh,north,tts,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_tts_vn_namminh_0e3ea23d_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_tts_vn_namminh_8359bf2c_win_tail.wav,positive,tts_vn_namminh,north,tts,Mấy giờ rồi hả ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_d70cb4d8_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Mấy giờ rồi hả ViKa,true,train
+data/processed/negative/negative_tts_vn_namminh_8a30814b_win_00.wav,negative,tts_vn_namminh,north,tts,Vi ba,false,train
+data/processed/negative/negative_tts_vn_namminh_0bc44212_win_00.wav,negative,tts_vn_namminh,north,tts,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_tts_vn_namminh_8de912e4_win_01.wav,negative,tts_vn_namminh,north,tts,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_tts_vn_namminh_e182bf06_win_00.wav,negative,tts_vn_namminh,north,tts,Tắt điều hòa phòng ngủ,false,train
+data/processed/negative/negative_tts_vn_namminh_7064a0be_win_01.wav,negative,tts_vn_namminh,north,tts,Tắt điều hòa phòng ngủ,false,train
+data/processed/positive/positive_tts_vn_namminh_f9dd730a_win_tail.wav,positive,tts_vn_namminh,north,tts,Này ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_c15ce704_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Này ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_ecfcb599_win_tail.wav,positive,tts_vn_namminh,north,tts,Hello ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_690248a4_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Hello ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_88dcf0da_win_tail.wav,positive,tts_vn_namminh,north,tts,Hey ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_afb8d7c6_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Hey ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_1e7c2e2c_win_tail.wav,positive,tts_vn_namminh,north,tts,Ok ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_b0f72945_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Ok ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_f4d4c2cd_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_tts_vn_namminh_0174acc7_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_tts_vn_namminh_d2f2bcac_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, mở nhạc trữ tình",true,train
+data/processed/positive/positive_tts_vn_namminh_6aa37b2f_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, mở nhạc trữ tình",true,train
+data/processed/positive/positive_tts_vn_namminh_0670f181_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_tts_vn_namminh_0bc4c2d1_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_tts_vn_namminh_890b7fec_win_head.wav,positive,tts_vn_namminh,north,tts,"ViKa, đặt báo thức bảy giờ sáng",true,train
+data/processed/positive/positive_tts_vn_namminh_c3c20faa_win_head_shift.wav,positive,tts_vn_namminh,north,tts,"ViKa, đặt báo thức bảy giờ sáng",true,train
+data/processed/positive/positive_tts_vn_namminh_a99b0041_win_peak_1.wav,positive,tts_vn_namminh,north,tts,"Bác ViKa ơi, kể chuyện cười đi",true,train
+data/processed/positive/positive_tts_vn_namminh_24e6e07d_win_peak_6.wav,positive,tts_vn_namminh,north,tts,"Này ViKa ơi, tăng âm lượng lên",true,train
+data/processed/positive/positive_tts_vn_namminh_f68e6590_win_peak_5.wav,positive,tts_vn_namminh,north,tts,"Alo ViKa, có nghe thấy tôi nói không",true,train
+data/processed/positive/positive_tts_vn_namminh_23bdf7f4_win_tail.wav,positive,tts_vn_namminh,north,tts,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/positive/positive_tts_vn_namminh_8575a45a_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/positive/positive_tts_vn_namminh_c2ac1103_win_tail.wav,positive,tts_vn_namminh,north,tts,Hôm nay trời có mưa không ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_ce170eac_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Hôm nay trời có mưa không ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_bda6ed0b_win_tail.wav,positive,tts_vn_namminh,north,tts,Hát một bài đi ViKa,true,train
+data/processed/positive/positive_tts_vn_namminh_6c11ac9c_win_tail_shift.wav,positive,tts_vn_namminh,north,tts,Hát một bài đi ViKa,true,train
+data/processed/negative/negative_tts_vn_namminh_f5dfd162_win_00.wav,negative,tts_vn_namminh,north,tts,Ti ca,false,train
+data/processed/negative/negative_tts_vn_namminh_1fae9a85_win_00.wav,negative,tts_vn_namminh,north,tts,Phi ca,false,train
+data/processed/negative/negative_tts_vn_namminh_fee34677_win_00.wav,negative,tts_vn_namminh,north,tts,Đi ca,false,train
+data/processed/negative/negative_tts_vn_namminh_5a6e924f_win_00.wav,negative,tts_vn_namminh,north,tts,Pi ca,false,train
+data/processed/negative/negative_tts_vn_namminh_393ee642_win_00.wav,negative,tts_vn_namminh,north,tts,Vi na,false,train
+data/processed/negative/negative_tts_vn_namminh_22e01df8_win_00.wav,negative,tts_vn_namminh,north,tts,Vi la,false,train
+data/processed/negative/negative_tts_vn_namminh_d5839f20_win_00.wav,negative,tts_vn_namminh,north,tts,Vi ta,false,train
+data/processed/negative/negative_tts_vn_namminh_8ae3f7ed_win_00.wav,negative,tts_vn_namminh,north,tts,Ki ca,false,train
+data/processed/negative/negative_tts_vn_namminh_0503dac6_win_00.wav,negative,tts_vn_namminh,north,tts,Mi ca,false,train
+data/processed/negative/negative_tts_vn_namminh_58537ec6_win_00.wav,negative,tts_vn_namminh,north,tts,Si ca,false,train
+data/processed/negative/negative_tts_vn_namminh_060eedf4_win_00.wav,negative,tts_vn_namminh,north,tts,Li ka,false,train
+data/processed/negative/negative_tts_vn_namminh_e703b4e2_win_00.wav,negative,tts_vn_namminh,north,tts,Ví da,false,train
+data/processed/negative/negative_tts_vn_namminh_a6865265_win_00.wav,negative,tts_vn_namminh,north,tts,Vi sai,false,train
+data/processed/negative/negative_tts_vn_namminh_1cdfaacd_win_00.wav,negative,tts_vn_namminh,north,tts,Vị giác,false,train
+data/processed/negative/negative_tts_vn_namminh_86af930b_win_00.wav,negative,tts_vn_namminh,north,tts,Vị khách,false,train
+data/processed/negative/negative_tts_vn_namminh_695441b4_win_00.wav,negative,tts_vn_namminh,north,tts,Vi mô,false,train
+data/processed/negative/negative_tts_vn_namminh_cc5de9c7_win_00.wav,negative,tts_vn_namminh,north,tts,Vi tính,false,train
+data/processed/negative/negative_tts_vn_namminh_010513b6_win_00.wav,negative,tts_vn_namminh,north,tts,Vi rút,false,train
+data/processed/negative/negative_tts_vn_namminh_72f76a62_win_00.wav,negative,tts_vn_namminh,north,tts,Pizza,false,train
+data/processed/negative/negative_tts_vn_namminh_de46a9da_win_00.wav,negative,tts_vn_namminh,north,tts,Đi cà phê,false,train
+data/processed/negative/negative_tts_vn_namminh_a63c8be0_win_00.wav,negative,tts_vn_namminh,north,tts,Kê gà,false,train
+data/processed/negative/negative_tts_vn_namminh_b2e64afd_win_00.wav,negative,tts_vn_namminh,north,tts,Chi ca go,false,train
+data/processed/negative/negative_tts_vn_namminh_a5aa920a_win_00.wav,negative,tts_vn_namminh,north,tts,Tỉ giá,false,train
+data/processed/negative/negative_tts_vn_namminh_4a70d006_win_00.wav,negative,tts_vn_namminh,north,tts,Mở quạt số hai,false,train
+data/processed/negative/negative_tts_vn_namminh_d3f01610_win_01.wav,negative,tts_vn_namminh,north,tts,Mở quạt số hai,false,train
+data/processed/negative/negative_tts_vn_namminh_7fa41080_win_00.wav,negative,tts_vn_namminh,north,tts,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_tts_vn_namminh_25c028f3_win_01.wav,negative,tts_vn_namminh,north,tts,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_tts_vn_namminh_d9ae6ed3_win_00.wav,negative,tts_vn_namminh,north,tts,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_tts_vn_namminh_63cacd31_win_01.wav,negative,tts_vn_namminh,north,tts,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_tts_vn_namminh_0cb7e3a9_win_00.wav,negative,tts_vn_namminh,north,tts,Hôm nay trời nắng hay mưa,false,train
+data/processed/negative/negative_tts_vn_namminh_94c9d31f_win_01.wav,negative,tts_vn_namminh,north,tts,Hôm nay trời nắng hay mưa,false,train
+data/processed/negative/negative_tts_vn_namminh_2b57432f_win_00.wav,negative,tts_vn_namminh,north,tts,Hát cho tôi nghe một bài hát,false,train
+data/processed/negative/negative_tts_vn_namminh_bb2b1815_win_01.wav,negative,tts_vn_namminh,north,tts,Hát cho tôi nghe một bài hát,false,train
+data/processed/negative/negative_tts_vn_namminh_d041c443_win_00.wav,negative,tts_vn_namminh,north,tts,Chúc ngủ ngon,false,train
+data/processed/negative/negative_tts_vn_namminh_b98b7004_win_00.wav,negative,tts_vn_namminh,north,tts,Bạn tên là gì,false,train
+data/processed/negative/negative_tts_vn_namminh_bfa0ce9e_win_01.wav,negative,tts_vn_namminh,north,tts,Bạn tên là gì,false,train
+data/processed/negative/negative_tts_vn_namminh_a5650d61_win_00.wav,negative,tts_vn_namminh,north,tts,Có ai ở nhà không,false,train
+data/processed/negative/negative_tts_vn_namminh_9c4d9324_win_01.wav,negative,tts_vn_namminh,north,tts,Có ai ở nhà không,false,train
+data/processed/negative/negative_tts_vn_namminh_808b2458_win_00.wav,negative,tts_vn_namminh,north,tts,Báo thức lúc sáu giờ sáng,false,train
+data/processed/negative/negative_tts_vn_namminh_3dcd3360_win_01.wav,negative,tts_vn_namminh,north,tts,Báo thức lúc sáu giờ sáng,false,train
+data/processed/negative/negative_tts_vn_namminh_0881724f_win_00.wav,negative,tts_vn_namminh,north,tts,Tăng âm lượng lên một chút,false,train
+data/processed/negative/negative_tts_vn_namminh_a1d80858_win_01.wav,negative,tts_vn_namminh,north,tts,Tăng âm lượng lên một chút,false,train
+data/processed/negative/negative_tts_vn_namminh_8934dead_win_00.wav,negative,tts_vn_namminh,north,tts,Xin chào mọi người,false,train
+data/processed/negative/negative_tts_vn_namminh_8f2d5f1f_win_01.wav,negative,tts_vn_namminh,north,tts,Xin chào mọi người,false,train
+data/processed/positive/positive_spk_north_m01_25c62546_win_head.wav,positive,spk_north_m01,north,human,ViKa,true,train
+data/processed/positive/positive_spk_north_m01_71661a3d_win_head_shift.wav,positive,spk_north_m01,north,human,ViKa,true,train
+data/processed/positive/positive_spk_north_m01_17abfa7e_win_head.wav,positive,spk_north_m01,north,human,ViKa ơi,true,train
+data/processed/positive/positive_spk_north_m01_e10b924b_win_head_shift.wav,positive,spk_north_m01,north,human,ViKa ơi,true,train
+data/processed/positive/positive_spk_north_m01_d10e5e20_win_tail.wav,positive,spk_north_m01,north,human,Này ViKa,true,train
+data/processed/positive/positive_spk_north_m01_aa817597_win_tail_shift.wav,positive,spk_north_m01,north,human,Này ViKa,true,train
+data/processed/positive/positive_spk_north_m01_de86b4cc_win_tail.wav,positive,spk_north_m01,north,human,Hello ViKa,true,train
+data/processed/positive/positive_spk_north_m01_1448fc03_win_tail_shift.wav,positive,spk_north_m01,north,human,Hello ViKa,true,train
+data/processed/positive/positive_spk_north_m01_418bfb57_win_head.wav,positive,spk_north_m01,north,human,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_spk_north_m01_5f821eb6_win_head_shift.wav,positive,spk_north_m01,north,human,"ViKa, bật đèn phòng khách",true,train
+data/processed/positive/positive_spk_north_m01_d5e7702e_win_head.wav,positive,spk_north_m01,north,human,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_spk_north_m01_9e89a6d9_win_head_shift.wav,positive,spk_north_m01,north,human,"ViKa, mấy giờ rồi",true,train
+data/processed/positive/positive_spk_north_m01_7a9c3835_win_head.wav,positive,spk_north_m01,north,human,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_spk_north_m01_6c1314c1_win_head_shift.wav,positive,spk_north_m01,north,human,"ViKa, thời tiết hôm nay thế nào",true,train
+data/processed/positive/positive_spk_north_m01_c3a72d32_win_peak_3.wav,positive,spk_north_m01,north,human,"Này ViKa, bật quạt lên giúp tôi",true,train
+data/processed/positive/positive_spk_north_m01_773a3ecd_win_peak_0.wav,positive,spk_north_m01,north,human,"Em ơi ViKa, cho tôi hỏi đường",true,train
+data/processed/positive/positive_spk_north_m01_6249686e_win_tail.wav,positive,spk_north_m01,north,human,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_spk_north_m01_612b3b11_win_tail_shift.wav,positive,spk_north_m01,north,human,"Bật đèn phòng khách đi, ViKa",true,train
+data/processed/positive/positive_spk_north_m01_dd30bbc1_win_tail.wav,positive,spk_north_m01,north,human,Mấy giờ rồi hả ViKa,true,train
+data/processed/positive/positive_spk_north_m01_6e01c0b8_win_tail_shift.wav,positive,spk_north_m01,north,human,Mấy giờ rồi hả ViKa,true,train
+data/processed/positive/positive_spk_north_m01_00d2be48_win_tail.wav,positive,spk_north_m01,north,human,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/positive/positive_spk_north_m01_178c769b_win_tail_shift.wav,positive,spk_north_m01,north,human,"Tắt tivi giúp tôi nhé, ViKa",true,train
+data/processed/negative/negative_spk_north_m01_5f0f56c6_win_00.wav,negative,spk_north_m01,north,human,Ví da,false,train
+data/processed/negative/negative_spk_north_m01_c3115833_win_01.wav,negative,spk_north_m01,north,human,Ví da,false,train
+data/processed/negative/negative_spk_north_m01_80caa923_win_00.wav,negative,spk_north_m01,north,human,Pizza,false,train
+data/processed/negative/negative_spk_north_m01_99dbeaa4_win_01.wav,negative,spk_north_m01,north,human,Pizza,false,train
+data/processed/negative/negative_spk_north_m01_754fb9e1_win_00.wav,negative,spk_north_m01,north,human,Đi cà phê,false,train
+data/processed/negative/negative_spk_north_m01_e7c04e69_win_01.wav,negative,spk_north_m01,north,human,Đi cà phê,false,train
+data/processed/negative/negative_spk_north_m01_18478349_win_00.wav,negative,spk_north_m01,north,human,Vị khách,false,train
+data/processed/negative/negative_spk_north_m01_44341887_win_01.wav,negative,spk_north_m01,north,human,Vị khách,false,train
+data/processed/negative/negative_spk_north_m01_2cf85b98_win_00.wav,negative,spk_north_m01,north,human,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_spk_north_m01_17371b7d_win_01.wav,negative,spk_north_m01,north,human,Bật đèn phòng khách lên,false,train
+data/processed/negative/negative_spk_north_m01_0a60f178_win_00.wav,negative,spk_north_m01,north,human,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_spk_north_m01_af37e102_win_01.wav,negative,spk_north_m01,north,human,Thời tiết hôm nay thế nào,false,train
+data/processed/negative/negative_spk_north_m01_32b9e1ed_win_00.wav,negative,spk_north_m01,north,human,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_spk_north_m01_8eb00aaf_win_01.wav,negative,spk_north_m01,north,human,Mấy giờ rồi bạn ơi,false,train
+data/processed/negative/negative_spk_north_m01_4fc0398c_win_00.wav,negative,spk_north_m01,north,human,Xin chào cả nhà,false,train
+data/processed/negative/negative_spk_north_m01_9687aa19_win_01.wav,negative,spk_north_m01,north,human,Xin chào cả nhà,false,train
+data/processed/negative/negative_spk_north_m01_09f3f099_win_00.wav,negative,spk_north_m01,north,human,Chúc ngủ ngon,false,train
+data/processed/negative/negative_spk_north_m01_f103f8e2_win_01.wav,negative,spk_north_m01,north,human,Chúc ngủ ngon,false,train
+data/processed/positive/positive_user_inmp_f647ad4c_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_31f951cc_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_5cba5f3c_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_5ecdca46_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_9731efe6_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_3c195f95_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_387b7013_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_154d9fd2_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_def46bb8_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_2f1ad2a3_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_bc17c6e2_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_ecdb520d_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_94df4823_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/positive/positive_user_inmp_c334b5eb_win00.wav,positive,user_inmp,north,human,ViKa,true,train
+data/processed/negative/negative_user_inmp_eabdbe29_win00.wav,negative,user_inmp,north,human,Tiếng ồn phòng,false,train
+data/processed/negative/negative_user_inmp_0ce66c32_win00.wav,negative,user_inmp,north,human,Xin chào,false,train
+data/processed/negative/negative_user_inmp_b79edd07_win00.wav,negative,user_inmp,north,human,Phát nhạc,false,train
+data/processed/negative/negative_user_inmp_4cf6a9bc_win00.wav,negative,user_inmp,north,human,Phát nhạc,false,train
+data/processed/negative/negative_user_inmp_d9e4c1d5_win00.wav,negative,user_inmp,north,human,Hãy,false,train

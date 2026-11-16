@@ -1,0 +1,83 @@
+path,label,speaker_id,accent,source,phrase,contains_vika,split
+data/raw/positive/positive_spk_north_m01_2c705c.wav,positive,spk_north_m01,north,human,ViKa,true,unassigned
+data/raw/positive/positive_spk_north_m01_ae07f5.wav,positive,spk_north_m01,north,human,ViKa ơi,true,unassigned
+data/raw/positive/positive_spk_north_m01_2b5806.wav,positive,spk_north_m01,north,human,Này ViKa,true,unassigned
+data/raw/positive/positive_spk_north_m01_43c7ec.wav,positive,spk_north_m01,north,human,Hello ViKa,true,unassigned
+data/raw/positive/positive_spk_north_m01_4374d9.wav,positive,spk_north_m01,north,human,"ViKa, bật đèn phòng khách",true,unassigned
+data/raw/positive/positive_spk_north_m01_a6ad89.wav,positive,spk_north_m01,north,human,"ViKa, mấy giờ rồi",true,unassigned
+data/raw/positive/positive_spk_north_m01_abba47.wav,positive,spk_north_m01,north,human,"ViKa, thời tiết hôm nay thế nào",true,unassigned
+data/raw/positive/positive_spk_north_m01_a32a57.wav,positive,spk_north_m01,north,human,"Này ViKa, bật quạt lên giúp tôi",true,unassigned
+data/raw/positive/positive_spk_north_m01_d35c7d.wav,positive,spk_north_m01,north,human,"Em ơi ViKa, cho tôi hỏi đường",true,unassigned
+data/raw/positive/positive_spk_north_m01_adc9d8.wav,positive,spk_north_m01,north,human,"Bật đèn phòng khách đi, ViKa",true,unassigned
+data/raw/positive/positive_spk_north_m01_19ddde.wav,positive,spk_north_m01,north,human,Mấy giờ rồi hả ViKa,true,unassigned
+data/raw/positive/positive_spk_north_m01_024619.wav,positive,spk_north_m01,north,human,"Tắt tivi giúp tôi nhé, ViKa",true,unassigned
+data/raw/negative/negative_spk_north_m01_76767f.wav,negative,spk_north_m01,north,human,Ví da,false,unassigned
+data/raw/negative/negative_spk_north_m01_c6586b.wav,negative,spk_north_m01,north,human,Pizza,false,unassigned
+data/raw/negative/negative_spk_north_m01_ec2db6.wav,negative,spk_north_m01,north,human,Đi cà phê,false,unassigned
+data/raw/negative/negative_spk_north_m01_1a0281.wav,negative,spk_north_m01,north,human,Vị khách,false,unassigned
+data/raw/negative/negative_spk_north_m01_718879.wav,negative,spk_north_m01,north,human,Bật đèn phòng khách lên,false,unassigned
+data/raw/negative/negative_spk_north_m01_5e7ec9.wav,negative,spk_north_m01,north,human,Thời tiết hôm nay thế nào,false,unassigned
+data/raw/negative/negative_spk_north_m01_7a7770.wav,negative,spk_north_m01,north,human,Mấy giờ rồi bạn ơi,false,unassigned
+data/raw/negative/negative_spk_north_m01_e178a7.wav,negative,spk_north_m01,north,human,Xin chào cả nhà,false,unassigned
+data/raw/negative/negative_spk_north_m01_1fd3f9.wav,negative,spk_north_m01,north,human,Chúc ngủ ngon,false,unassigned
+data/raw/positive/positive_spk_central_f01_2c705c.wav,positive,spk_central_f01,central,human,ViKa,true,unassigned
+data/raw/positive/positive_spk_central_f01_ae07f5.wav,positive,spk_central_f01,central,human,ViKa ơi,true,unassigned
+data/raw/positive/positive_spk_central_f01_2b5806.wav,positive,spk_central_f01,central,human,Này ViKa,true,unassigned
+data/raw/positive/positive_spk_central_f01_43c7ec.wav,positive,spk_central_f01,central,human,Hello ViKa,true,unassigned
+data/raw/positive/positive_spk_central_f01_4374d9.wav,positive,spk_central_f01,central,human,"ViKa, bật đèn phòng khách",true,unassigned
+data/raw/positive/positive_spk_central_f01_a6ad89.wav,positive,spk_central_f01,central,human,"ViKa, mấy giờ rồi",true,unassigned
+data/raw/positive/positive_spk_central_f01_abba47.wav,positive,spk_central_f01,central,human,"ViKa, thời tiết hôm nay thế nào",true,unassigned
+data/raw/positive/positive_spk_central_f01_a32a57.wav,positive,spk_central_f01,central,human,"Này ViKa, bật quạt lên giúp tôi",true,unassigned
+data/raw/positive/positive_spk_central_f01_d35c7d.wav,positive,spk_central_f01,central,human,"Em ơi ViKa, cho tôi hỏi đường",true,unassigned
+data/raw/positive/positive_spk_central_f01_adc9d8.wav,positive,spk_central_f01,central,human,"Bật đèn phòng khách đi, ViKa",true,unassigned
+data/raw/positive/positive_spk_central_f01_19ddde.wav,positive,spk_central_f01,central,human,Mấy giờ rồi hả ViKa,true,unassigned
+data/raw/positive/positive_spk_central_f01_024619.wav,positive,spk_central_f01,central,human,"Tắt tivi giúp tôi nhé, ViKa",true,unassigned
+data/raw/negative/negative_spk_central_f01_76767f.wav,negative,spk_central_f01,central,human,Ví da,false,unassigned
+data/raw/negative/negative_spk_central_f01_c6586b.wav,negative,spk_central_f01,central,human,Pizza,false,unassigned
+data/raw/negative/negative_spk_central_f01_ec2db6.wav,negative,spk_central_f01,central,human,Đi cà phê,false,unassigned
+data/raw/negative/negative_spk_central_f01_1a0281.wav,negative,spk_central_f01,central,human,Vị khách,false,unassigned
+data/raw/negative/negative_spk_central_f01_718879.wav,negative,spk_central_f01,central,human,Bật đèn phòng khách lên,false,unassigned
+data/raw/negative/negative_spk_central_f01_5e7ec9.wav,negative,spk_central_f01,central,human,Thời tiết hôm nay thế nào,false,unassigned
+data/raw/negative/negative_spk_central_f01_7a7770.wav,negative,spk_central_f01,central,human,Mấy giờ rồi bạn ơi,false,unassigned
+data/raw/negative/negative_spk_central_f01_e178a7.wav,negative,spk_central_f01,central,human,Xin chào cả nhà,false,unassigned
+data/raw/negative/negative_spk_central_f01_1fd3f9.wav,negative,spk_central_f01,central,human,Chúc ngủ ngon,false,unassigned
+data/raw/positive/positive_spk_south_m02_2c705c.wav,positive,spk_south_m02,south,human,ViKa,true,unassigned
+data/raw/positive/positive_spk_south_m02_ae07f5.wav,positive,spk_south_m02,south,human,ViKa ơi,true,unassigned
+data/raw/positive/positive_spk_south_m02_2b5806.wav,positive,spk_south_m02,south,human,Này ViKa,true,unassigned
+data/raw/positive/positive_spk_south_m02_43c7ec.wav,positive,spk_south_m02,south,human,Hello ViKa,true,unassigned
+data/raw/positive/positive_spk_south_m02_4374d9.wav,positive,spk_south_m02,south,human,"ViKa, bật đèn phòng khách",true,unassigned
+data/raw/positive/positive_spk_south_m02_a6ad89.wav,positive,spk_south_m02,south,human,"ViKa, mấy giờ rồi",true,unassigned
+data/raw/positive/positive_spk_south_m02_abba47.wav,positive,spk_south_m02,south,human,"ViKa, thời tiết hôm nay thế nào",true,unassigned
+data/raw/positive/positive_spk_south_m02_a32a57.wav,positive,spk_south_m02,south,human,"Này ViKa, bật quạt lên giúp tôi",true,unassigned
+data/raw/positive/positive_spk_south_m02_d35c7d.wav,positive,spk_south_m02,south,human,"Em ơi ViKa, cho tôi hỏi đường",true,unassigned
+data/raw/positive/positive_spk_south_m02_adc9d8.wav,positive,spk_south_m02,south,human,"Bật đèn phòng khách đi, ViKa",true,unassigned
+data/raw/positive/positive_spk_south_m02_19ddde.wav,positive,spk_south_m02,south,human,Mấy giờ rồi hả ViKa,true,unassigned
+data/raw/positive/positive_spk_south_m02_024619.wav,positive,spk_south_m02,south,human,"Tắt tivi giúp tôi nhé, ViKa",true,unassigned
+data/raw/negative/negative_spk_south_m02_76767f.wav,negative,spk_south_m02,south,human,Ví da,false,unassigned
+data/raw/negative/negative_spk_south_m02_c6586b.wav,negative,spk_south_m02,south,human,Pizza,false,unassigned
+data/raw/negative/negative_spk_south_m02_ec2db6.wav,negative,spk_south_m02,south,human,Đi cà phê,false,unassigned
+data/raw/negative/negative_spk_south_m02_1a0281.wav,negative,spk_south_m02,south,human,Vị khách,false,unassigned
+data/raw/negative/negative_spk_south_m02_718879.wav,negative,spk_south_m02,south,human,Bật đèn phòng khách lên,false,unassigned
+data/raw/negative/negative_spk_south_m02_5e7ec9.wav,negative,spk_south_m02,south,human,Thời tiết hôm nay thế nào,false,unassigned
+data/raw/negative/negative_spk_south_m02_7a7770.wav,negative,spk_south_m02,south,human,Mấy giờ rồi bạn ơi,false,unassigned
+data/raw/negative/negative_spk_south_m02_e178a7.wav,negative,spk_south_m02,south,human,Xin chào cả nhà,false,unassigned
+data/raw/negative/negative_spk_south_m02_1fd3f9.wav,negative,spk_south_m02,south,human,Chúc ngủ ngon,false,unassigned
+data/raw/positive/positive_user_01_vico1.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_01_vico1_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_01_vico2.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_01_vico2_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica1.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica1_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica2.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica2_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica3.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_02_vica3_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_03_vico.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_03_vico_s.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_05_vica1.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/positive/positive_user_05_vica2.wav,positive,user_inmp,north,human,ViKa,true,unassigned
+data/raw/negative/negative_user_01_roomnoise.wav,negative,user_inmp,north,human,Tiếng ồn phòng,false,unassigned
+data/raw/negative/negative_user_03_xinchao.wav,negative,user_inmp,north,human,Xin chào,false,unassigned
+data/raw/negative/negative_user_04_phatnhac1.wav,negative,user_inmp,north,human,Phát nhạc,false,unassigned
+data/raw/negative/negative_user_04_phatnhac2.wav,negative,user_inmp,north,human,Phát nhạc,false,unassigned
+data/raw/negative/negative_user_05_hay.wav,negative,user_inmp,north,human,Hãy,false,unassigned

@@ -1,0 +1,622 @@
+{
+  "max_diff_fp32": 1.1920928955078125e-07,
+  "mean_diff_fp32": 2.302906729958274e-08,
+  "max_diff_int8": 0.03255218267440796,
+  "mean_diff_int8": 0.003288532296816508,
+  "agreement_fp32_pct": 100.0,
+  "agreement_int8_pct": 100.0,
+  "metrics_pt": {
+    "recall": 0.9333,
+    "precision": 0.5714,
+    "f1": 0.7089
+  },
+  "metrics_fp32": {
+    "recall": 0.9333,
+    "precision": 0.5714,
+    "f1": 0.7089
+  },
+  "metrics_int8": {
+    "recall": 0.9333,
+    "precision": 0.5714,
+    "f1": 0.7089
+  },
+  "latency_pt_ms": 631.74,
+  "latency_fp32_ms": 3.83,
+  "latency_int8_ms": 20.55,
+  "samples": [
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_58d8d677_win_head.wav",
+      "phrase": "ViKa",
+      "true_label": "positive",
+      "pt_score": 0.3981,
+      "onnx_fp32_score": 0.3981,
+      "onnx_int8_score": 0.4012,
+      "abs_diff_int8": 0.0031
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_489fdcc3_win_head_shift.wav",
+      "phrase": "ViKa",
+      "true_label": "positive",
+      "pt_score": 0.4177,
+      "onnx_fp32_score": 0.4177,
+      "onnx_int8_score": 0.4183,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_51724ed6_win_00.wav",
+      "phrase": "Vi ca",
+      "true_label": "negative",
+      "pt_score": 0.439,
+      "onnx_fp32_score": 0.439,
+      "onnx_int8_score": 0.4385,
+      "abs_diff_int8": 0.0005
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_ba23a829_win_00.wav",
+      "phrase": "Vi ba",
+      "true_label": "negative",
+      "pt_score": 0.4239,
+      "onnx_fp32_score": 0.4239,
+      "onnx_int8_score": 0.424,
+      "abs_diff_int8": 0.0001
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_b28b8522_win_tail.wav",
+      "phrase": "Hello ViKa",
+      "true_label": "positive",
+      "pt_score": 0.8074,
+      "onnx_fp32_score": 0.8074,
+      "onnx_int8_score": 0.809,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_52e8f945_win_tail_shift.wav",
+      "phrase": "Hello ViKa",
+      "true_label": "positive",
+      "pt_score": 0.7368,
+      "onnx_fp32_score": 0.7368,
+      "onnx_int8_score": 0.7051,
+      "abs_diff_int8": 0.0317
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_23734937_win_tail.wav",
+      "phrase": "Hey ViKa",
+      "true_label": "positive",
+      "pt_score": 0.81,
+      "onnx_fp32_score": 0.81,
+      "onnx_int8_score": 0.8099,
+      "abs_diff_int8": 0.0002
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_205ec9fe_win_tail_shift.wav",
+      "phrase": "Hey ViKa",
+      "true_label": "positive",
+      "pt_score": 0.7389,
+      "onnx_fp32_score": 0.7389,
+      "onnx_int8_score": 0.7064,
+      "abs_diff_int8": 0.0326
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_cc5c69fe_win_tail.wav",
+      "phrase": "Ok ViKa",
+      "true_label": "positive",
+      "pt_score": 0.8082,
+      "onnx_fp32_score": 0.8082,
+      "onnx_int8_score": 0.8099,
+      "abs_diff_int8": 0.0017
+    },
+    {
+      "path": "data/processed/positive/positive_tts_en_guy_90c8d7af_win_tail_shift.wav",
+      "phrase": "Ok ViKa",
+      "true_label": "positive",
+      "pt_score": 0.7197,
+      "onnx_fp32_score": 0.7197,
+      "onnx_int8_score": 0.694,
+      "abs_diff_int8": 0.0257
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_7c32f3d0_win_00.wav",
+      "phrase": "Ti ca",
+      "true_label": "negative",
+      "pt_score": 0.4616,
+      "onnx_fp32_score": 0.4616,
+      "onnx_int8_score": 0.4618,
+      "abs_diff_int8": 0.0002
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_7b9227d7_win_00.wav",
+      "phrase": "Phi ca",
+      "true_label": "negative",
+      "pt_score": 0.4286,
+      "onnx_fp32_score": 0.4286,
+      "onnx_int8_score": 0.4283,
+      "abs_diff_int8": 0.0003
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_4dbbb3ee_win_00.wav",
+      "phrase": "Pi ca",
+      "true_label": "negative",
+      "pt_score": 0.461,
+      "onnx_fp32_score": 0.461,
+      "onnx_int8_score": 0.4618,
+      "abs_diff_int8": 0.0008
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_d8f5a6ed_win_00.wav",
+      "phrase": "Vi na",
+      "true_label": "negative",
+      "pt_score": 0.4172,
+      "onnx_fp32_score": 0.4172,
+      "onnx_int8_score": 0.4197,
+      "abs_diff_int8": 0.0025
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_7102710a_win_00.wav",
+      "phrase": "Vi la",
+      "true_label": "negative",
+      "pt_score": 0.4279,
+      "onnx_fp32_score": 0.4279,
+      "onnx_int8_score": 0.4298,
+      "abs_diff_int8": 0.0019
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_f86a619f_win_00.wav",
+      "phrase": "Vi ta",
+      "true_label": "negative",
+      "pt_score": 0.4295,
+      "onnx_fp32_score": 0.4295,
+      "onnx_int8_score": 0.4312,
+      "abs_diff_int8": 0.0018
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_bde8ff36_win_00.wav",
+      "phrase": "Ki ca",
+      "true_label": "negative",
+      "pt_score": 0.4607,
+      "onnx_fp32_score": 0.4607,
+      "onnx_int8_score": 0.4618,
+      "abs_diff_int8": 0.0011
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_aaabd431_win_00.wav",
+      "phrase": "Mi ca",
+      "true_label": "negative",
+      "pt_score": 0.4561,
+      "onnx_fp32_score": 0.4561,
+      "onnx_int8_score": 0.4545,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_3643f5ff_win_00.wav",
+      "phrase": "Si ca",
+      "true_label": "negative",
+      "pt_score": 0.4526,
+      "onnx_fp32_score": 0.4526,
+      "onnx_int8_score": 0.4545,
+      "abs_diff_int8": 0.0018
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_b41f8e21_win_00.wav",
+      "phrase": "Li ka",
+      "true_label": "negative",
+      "pt_score": 0.4249,
+      "onnx_fp32_score": 0.4249,
+      "onnx_int8_score": 0.4254,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_248b1230_win_00.wav",
+      "phrase": "Vi sai",
+      "true_label": "negative",
+      "pt_score": 0.4187,
+      "onnx_fp32_score": 0.4187,
+      "onnx_int8_score": 0.4183,
+      "abs_diff_int8": 0.0005
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_5c778885_win_00.wav",
+      "phrase": "Pizza",
+      "true_label": "negative",
+      "pt_score": 0.3836,
+      "onnx_fp32_score": 0.3836,
+      "onnx_int8_score": 0.3899,
+      "abs_diff_int8": 0.0063
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_a6a216eb_win_00.wav",
+      "phrase": "Chi ca go",
+      "true_label": "negative",
+      "pt_score": 0.4387,
+      "onnx_fp32_score": 0.4387,
+      "onnx_int8_score": 0.4414,
+      "abs_diff_int8": 0.0026
+    },
+    {
+      "path": "data/processed/negative/negative_tts_en_guy_847c7adb_win_01.wav",
+      "phrase": "Chi ca go",
+      "true_label": "negative",
+      "pt_score": 0.7257,
+      "onnx_fp32_score": 0.7257,
+      "onnx_int8_score": 0.699,
+      "abs_diff_int8": 0.0267
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_951ae5b2_win_head.wav",
+      "phrase": "ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6618,
+      "onnx_fp32_score": 0.6618,
+      "onnx_int8_score": 0.6592,
+      "abs_diff_int8": 0.0026
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_3f7e51e6_win_head_shift.wav",
+      "phrase": "ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6688,
+      "onnx_fp32_score": 0.6688,
+      "onnx_int8_score": 0.6697,
+      "abs_diff_int8": 0.0009
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_c3557c3e_win_head.wav",
+      "phrase": "ViKa \u01a1i",
+      "true_label": "positive",
+      "pt_score": 0.6668,
+      "onnx_fp32_score": 0.6668,
+      "onnx_int8_score": 0.6684,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_68ded3e8_win_head_shift.wav",
+      "phrase": "ViKa \u01a1i",
+      "true_label": "positive",
+      "pt_score": 0.6606,
+      "onnx_fp32_score": 0.6606,
+      "onnx_int8_score": 0.6619,
+      "abs_diff_int8": 0.0012
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_ae92e59c_win_tail.wav",
+      "phrase": "N\u00e0y ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6567,
+      "onnx_fp32_score": 0.6567,
+      "onnx_int8_score": 0.6605,
+      "abs_diff_int8": 0.0038
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_ee46860c_win_tail_shift.wav",
+      "phrase": "N\u00e0y ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6553,
+      "onnx_fp32_score": 0.6553,
+      "onnx_int8_score": 0.6539,
+      "abs_diff_int8": 0.0014
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_dc280510_win_tail.wav",
+      "phrase": "Hello ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6531,
+      "onnx_fp32_score": 0.6531,
+      "onnx_int8_score": 0.6552,
+      "abs_diff_int8": 0.0021
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_55a179ef_win_tail_shift.wav",
+      "phrase": "Hello ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6512,
+      "onnx_fp32_score": 0.6512,
+      "onnx_int8_score": 0.6526,
+      "abs_diff_int8": 0.0013
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_f567ac2a_win_head.wav",
+      "phrase": "ViKa, b\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch",
+      "true_label": "positive",
+      "pt_score": 0.6598,
+      "onnx_fp32_score": 0.6598,
+      "onnx_int8_score": 0.6632,
+      "abs_diff_int8": 0.0033
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_6e2cd39d_win_head_shift.wav",
+      "phrase": "ViKa, b\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch",
+      "true_label": "positive",
+      "pt_score": 0.6552,
+      "onnx_fp32_score": 0.6552,
+      "onnx_int8_score": 0.6566,
+      "abs_diff_int8": 0.0013
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_671c654b_win_head.wav",
+      "phrase": "ViKa, m\u1ea5y gi\u1edd r\u1ed3i",
+      "true_label": "positive",
+      "pt_score": 0.6628,
+      "onnx_fp32_score": 0.6628,
+      "onnx_int8_score": 0.6645,
+      "abs_diff_int8": 0.0017
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_2f5a6c31_win_head_shift.wav",
+      "phrase": "ViKa, m\u1ea5y gi\u1edd r\u1ed3i",
+      "true_label": "positive",
+      "pt_score": 0.6638,
+      "onnx_fp32_score": 0.6638,
+      "onnx_int8_score": 0.6645,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_45cebd42_win_head.wav",
+      "phrase": "ViKa, th\u1eddi ti\u1ebft h\u00f4m nay th\u1ebf n\u00e0o",
+      "true_label": "positive",
+      "pt_score": 0.6648,
+      "onnx_fp32_score": 0.6648,
+      "onnx_int8_score": 0.6658,
+      "abs_diff_int8": 0.001
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_102065be_win_head_shift.wav",
+      "phrase": "ViKa, th\u1eddi ti\u1ebft h\u00f4m nay th\u1ebf n\u00e0o",
+      "true_label": "positive",
+      "pt_score": 0.6602,
+      "onnx_fp32_score": 0.6602,
+      "onnx_int8_score": 0.6619,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_ead99c7c_win_peak_2.wav",
+      "phrase": "N\u00e0y ViKa, b\u1eadt qu\u1ea1t l\u00ean gi\u00fap t\u00f4i",
+      "true_label": "positive",
+      "pt_score": 0.6339,
+      "onnx_fp32_score": 0.6339,
+      "onnx_int8_score": 0.6336,
+      "abs_diff_int8": 0.0003
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_b3e2c2d1_win_peak_4.wav",
+      "phrase": "Em \u01a1i ViKa, cho t\u00f4i h\u1ecfi \u0111\u01b0\u1eddng",
+      "true_label": "positive",
+      "pt_score": 0.668,
+      "onnx_fp32_score": 0.668,
+      "onnx_int8_score": 0.6697,
+      "abs_diff_int8": 0.0017
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_79831d0f_win_tail.wav",
+      "phrase": "B\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch \u0111i, ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6461,
+      "onnx_fp32_score": 0.6461,
+      "onnx_int8_score": 0.6445,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_13e60f2f_win_tail_shift.wav",
+      "phrase": "B\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch \u0111i, ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6458,
+      "onnx_fp32_score": 0.6458,
+      "onnx_int8_score": 0.6499,
+      "abs_diff_int8": 0.004
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_ef17374c_win_tail.wav",
+      "phrase": "M\u1ea5y gi\u1edd r\u1ed3i h\u1ea3 ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6612,
+      "onnx_fp32_score": 0.6612,
+      "onnx_int8_score": 0.6632,
+      "abs_diff_int8": 0.0019
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_50328e97_win_tail_shift.wav",
+      "phrase": "M\u1ea5y gi\u1edd r\u1ed3i h\u1ea3 ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6505,
+      "onnx_fp32_score": 0.6505,
+      "onnx_int8_score": 0.6539,
+      "abs_diff_int8": 0.0034
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_d2add55b_win_tail.wav",
+      "phrase": "T\u1eaft tivi gi\u00fap t\u00f4i nh\u00e9, ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6652,
+      "onnx_fp32_score": 0.6652,
+      "onnx_int8_score": 0.6684,
+      "abs_diff_int8": 0.0032
+    },
+    {
+      "path": "data/processed/positive/positive_spk_south_m02_7f15ac18_win_tail_shift.wav",
+      "phrase": "T\u1eaft tivi gi\u00fap t\u00f4i nh\u00e9, ViKa",
+      "true_label": "positive",
+      "pt_score": 0.6675,
+      "onnx_fp32_score": 0.6675,
+      "onnx_int8_score": 0.6684,
+      "abs_diff_int8": 0.0009
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_1c884938_win_00.wav",
+      "phrase": "V\u00ed da",
+      "true_label": "negative",
+      "pt_score": 0.657,
+      "onnx_fp32_score": 0.657,
+      "onnx_int8_score": 0.6592,
+      "abs_diff_int8": 0.0022
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_f5818579_win_01.wav",
+      "phrase": "V\u00ed da",
+      "true_label": "negative",
+      "pt_score": 0.6731,
+      "onnx_fp32_score": 0.6731,
+      "onnx_int8_score": 0.6736,
+      "abs_diff_int8": 0.0005
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_fd82251a_win_00.wav",
+      "phrase": "Vi ca",
+      "true_label": "negative",
+      "pt_score": 0.6406,
+      "onnx_fp32_score": 0.6406,
+      "onnx_int8_score": 0.6418,
+      "abs_diff_int8": 0.0012
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_80037eaf_win_01.wav",
+      "phrase": "Vi ca",
+      "true_label": "negative",
+      "pt_score": 0.6416,
+      "onnx_fp32_score": 0.6416,
+      "onnx_int8_score": 0.6432,
+      "abs_diff_int8": 0.0015
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_d8c921fd_win_00.wav",
+      "phrase": "Pizza",
+      "true_label": "negative",
+      "pt_score": 0.6479,
+      "onnx_fp32_score": 0.6479,
+      "onnx_int8_score": 0.6485,
+      "abs_diff_int8": 0.0007
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_c1237703_win_01.wav",
+      "phrase": "Pizza",
+      "true_label": "negative",
+      "pt_score": 0.6473,
+      "onnx_fp32_score": 0.6473,
+      "onnx_int8_score": 0.6499,
+      "abs_diff_int8": 0.0025
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_dd7b2f02_win_00.wav",
+      "phrase": "\u0110i c\u00e0 ph\u00ea",
+      "true_label": "negative",
+      "pt_score": 0.6618,
+      "onnx_fp32_score": 0.6618,
+      "onnx_int8_score": 0.6645,
+      "abs_diff_int8": 0.0027
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_147d9183_win_01.wav",
+      "phrase": "\u0110i c\u00e0 ph\u00ea",
+      "true_label": "negative",
+      "pt_score": 0.659,
+      "onnx_fp32_score": 0.659,
+      "onnx_int8_score": 0.6605,
+      "abs_diff_int8": 0.0016
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_744f5b16_win_00.wav",
+      "phrase": "V\u1ecb kh\u00e1ch",
+      "true_label": "negative",
+      "pt_score": 0.6704,
+      "onnx_fp32_score": 0.6704,
+      "onnx_int8_score": 0.6697,
+      "abs_diff_int8": 0.0007
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_ac648eea_win_01.wav",
+      "phrase": "V\u1ecb kh\u00e1ch",
+      "true_label": "negative",
+      "pt_score": 0.6664,
+      "onnx_fp32_score": 0.6664,
+      "onnx_int8_score": 0.6645,
+      "abs_diff_int8": 0.0019
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_ef536e70_win_00.wav",
+      "phrase": "B\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch l\u00ean",
+      "true_label": "negative",
+      "pt_score": 0.6503,
+      "onnx_fp32_score": 0.6503,
+      "onnx_int8_score": 0.6526,
+      "abs_diff_int8": 0.0023
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_75d8212b_win_01.wav",
+      "phrase": "B\u1eadt \u0111\u00e8n ph\u00f2ng kh\u00e1ch l\u00ean",
+      "true_label": "negative",
+      "pt_score": 0.6429,
+      "onnx_fp32_score": 0.6429,
+      "onnx_int8_score": 0.6459,
+      "abs_diff_int8": 0.0029
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_7a3ed93b_win_00.wav",
+      "phrase": "Th\u1eddi ti\u1ebft h\u00f4m nay th\u1ebf n\u00e0o",
+      "true_label": "negative",
+      "pt_score": 0.6704,
+      "onnx_fp32_score": 0.6704,
+      "onnx_int8_score": 0.671,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_58c401e6_win_01.wav",
+      "phrase": "Th\u1eddi ti\u1ebft h\u00f4m nay th\u1ebf n\u00e0o",
+      "true_label": "negative",
+      "pt_score": 0.6658,
+      "onnx_fp32_score": 0.6658,
+      "onnx_int8_score": 0.6684,
+      "abs_diff_int8": 0.0026
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_95fd315e_win_00.wav",
+      "phrase": "M\u1ea5y gi\u1edd r\u1ed3i b\u1ea1n \u01a1i",
+      "true_label": "negative",
+      "pt_score": 0.6599,
+      "onnx_fp32_score": 0.6599,
+      "onnx_int8_score": 0.6605,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_18b1319e_win_01.wav",
+      "phrase": "M\u1ea5y gi\u1edd r\u1ed3i b\u1ea1n \u01a1i",
+      "true_label": "negative",
+      "pt_score": 0.6533,
+      "onnx_fp32_score": 0.6533,
+      "onnx_int8_score": 0.6539,
+      "abs_diff_int8": 0.0006
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_fc4bbb74_win_00.wav",
+      "phrase": "Xin ch\u00e0o c\u1ea3 nh\u00e0",
+      "true_label": "negative",
+      "pt_score": 0.6517,
+      "onnx_fp32_score": 0.6517,
+      "onnx_int8_score": 0.6526,
+      "abs_diff_int8": 0.0009
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_aee150a4_win_01.wav",
+      "phrase": "Xin ch\u00e0o c\u1ea3 nh\u00e0",
+      "true_label": "negative",
+      "pt_score": 0.6407,
+      "onnx_fp32_score": 0.6407,
+      "onnx_int8_score": 0.6418,
+      "abs_diff_int8": 0.0011
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_645a82a0_win_00.wav",
+      "phrase": "Ch\u00fac ng\u1ee7 ngon",
+      "true_label": "negative",
+      "pt_score": 0.6598,
+      "onnx_fp32_score": 0.6598,
+      "onnx_int8_score": 0.6605,
+      "abs_diff_int8": 0.0007
+    },
+    {
+      "path": "data/processed/negative/negative_spk_south_m02_c12f2f37_win_01.wav",
+      "phrase": "Ch\u00fac ng\u1ee7 ngon",
+      "true_label": "negative",
+      "pt_score": 0.6667,
+      "onnx_fp32_score": 0.6667,
+      "onnx_int8_score": 0.6658,
+      "abs_diff_int8": 0.0009
+    }
+  ]
+}

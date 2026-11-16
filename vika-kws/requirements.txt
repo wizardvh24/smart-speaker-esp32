@@ -1,0 +1,9 @@
+# ViKa KWS - Locked Python Environment Dependencies (Python 3.10 - 3.14 on CPU)
+numpy>=2.0.0,<=2.5.3
+scipy>=1.18.0
+soundfile>=0.14.0
+psutil>=7.0.0
+pyyaml>=6.0.0
+torch>=2.14.0
+edge-tts>=7.3.1
+sounddevice>=0.5.0

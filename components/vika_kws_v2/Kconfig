@@ -1,0 +1,69 @@
+menu "ViKa KWS v2"
+
+    choice VIKA_V2_MODEL
+        prompt "Wake word model"
+        default VIKA_V2_MODEL_STREAM
+        help
+            Chon blob model wake word duoc nhung vao firmware. Ca hai model dung
+            chung frontend log-mel (40 bin, scale 0.125 / zp 0) va chung contract
+            I/O, nen khong can doi code inference khi chuyen qua lai.
+
+        config VIKA_V2_MODEL_STREAM
+            bool "vika_stream_int8 - stem32 / [48,64,64,96,96] (62.7 KB)"
+            help
+                Model moi (deployment/vika_stream_int8.tflite). Rong hon va co
+                downsample truc tan so (19->17->8->3), nen state chi 20944 B.
+                Nguong mac dinh CHUA duoc hieu chinh - can tune tu log tren board.
+
+        config VIKA_V2_MODEL_LEGACY
+            bool "vika_kws_stream_int8 - run_001 (43.6 KB)"
+            help
+                Model da chay on dinh truoc day
+                (deployment/vika_kws_stream_int8.tflite). State 64224 B.
+    endchoice
+
+    config VIKA_V2_THRESHOLD_MILLI
+        int "Detection threshold (x1000)"
+        range 1 999
+        default 500 if VIKA_V2_MODEL_STREAM
+        default 450 if VIKA_V2_MODEL_LEGACY
+        help
+            Nguong xac suat de tinh mot frame la "hit", thang 1/1000
+            (500 = 0.500). Output cua model chi co do phan giai 1/256 (~0.0039),
+            nen buoc tune nho hon ~4 milli la vo nghia.
+
+    config VIKA_V2_PATIENCE
+        int "Consecutive frames above threshold"
+        range 1 10
+        default 2
+        help
+            So frame lien tiep vuot nguong de kich hoat wake word. Moi frame la
+            20 ms, nen 2 = 40 ms. Tang len 3 neu bi false trigger nhieu.
+
+    config VIKA_V2_COOLDOWN_FRAMES
+        int "Cooldown frames after a trigger (20 ms each)"
+        range 0 200
+        default 25
+        help
+            So frame bo qua sau mot lan trigger de chong chattering.
+            25 frame = 500 ms.
+
+    config VIKA_V2_VAD_THRESHOLD_MICRO
+        int "VAD RMS gate (x1000000)"
+        range 0 100000
+        default 3000
+        help
+            Nguong nang luong RMS, thang 1/1000000 (3000 = 0.003). VAD gate chi
+            chan viec TRIGGER, khong chan inference: frontend va Invoke() van
+            phai chay moi frame, neu khong receptive field 65 frame se bi pha.
+
+    config VIKA_V2_ARENA_KB
+        int "Tensor arena size (KB)"
+        range 100 256
+        default 128
+        help
+            Kich thuoc tensor arena cap phat cho TFLite Micro. vika_v2_init()
+            tu choi arena nho hon 100 KB. Xem log "Arena used: N bytes" luc khoi
+            dong de biet con bao nhieu bien an toan.
+
+endmenu

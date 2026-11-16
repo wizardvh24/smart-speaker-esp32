@@ -1,0 +1,37 @@
+{
+  "milestone": 3,
+  "status": "PASS",
+  "clip_model": {
+    "ops": [
+      "BATCH_TO_SPACE_ND",
+      "SPACE_TO_BATCH_ND",
+      "CONV_2D",
+      "DEPTHWISE_CONV_2D",
+      "MEAN",
+      "LOGISTIC",
+      "FULLY_CONNECTED",
+      "STRIDED_SLICE",
+      "DELEGATE",
+      "PAD"
+    ],
+    "all_supported_by_tflm": false,
+    "tensor_arena_estimate_bytes": 35000,
+    "size_bytes": 63864
+  },
+  "stream_model": {
+    "ops": [
+      "BATCH_TO_SPACE_ND",
+      "SPACE_TO_BATCH_ND",
+      "CONV_2D",
+      "DEPTHWISE_CONV_2D",
+      "MEAN",
+      "LOGISTIC",
+      "FULLY_CONNECTED",
+      "STRIDED_SLICE",
+      "DELEGATE",
+      "CONCATENATION"
+    ],
+    "all_supported_by_tflm": false,
+    "size_bytes": 65532
+  }
+}

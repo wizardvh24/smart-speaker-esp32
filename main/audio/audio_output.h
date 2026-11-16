@@ -90,6 +90,22 @@ esp_err_t audio_output_play_test_tone(float freq_hz, uint32_t duration_ms);
 void audio_output_set_volume(float volume);
 
 /**
+ * @brief Lấy âm lượng hiện tại của loa.
+ * 
+ * @return float Hệ số âm lượng (0.0f đến 1.0f).
+ */
+float audio_output_get_volume(void);
+
+/**
+ * @brief Tăng/giảm âm lượng một lượng delta (ví dụ +0.10f hoặc -0.10f).
+ *        Phát âm beep nhẹ phản hồi nếu loa đang rảnh.
+ * 
+ * @param delta Lượng thay đổi âm lượng (+0.10f hoặc -0.10f).
+ * @return float Âm lượng mới sau khi điều chỉnh.
+ */
+float audio_output_adjust_volume(float delta);
+
+/**
  * @brief Kiểm tra xem Audio Output có đang trong phiên nhận downlink hay không.
  * 
  * @return true nếu đang hoạt động, false nếu không.

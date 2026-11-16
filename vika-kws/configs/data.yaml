@@ -1,0 +1,23 @@
+# Cấu hình dữ liệu âm thanh cho ViKa KWS
+audio:
+  sample_rate: 16000
+  channels: 1
+  format: "pcm_s16le"
+  window_duration_ms: 1000   # Cửa sổ âm thanh 1.0 giây
+  window_stride_ms: 100      # Bước trượt 100ms
+  window_samples: 16000      # 16000 mẫu = 1 giây
+
+features:
+  type: "mfcc"               # Mel-frequency cepstral coefficients
+  fft_size: 512
+  win_length: 480            # 30ms @ 16kHz
+  hop_length: 320            # 20ms @ 16kHz
+  num_mel_bins: 40           # 40 dải lọc Mel
+  f_min: 100.0
+  f_max: 7800.0
+  num_frames: 49             # 49 khung thời gian x 40 dải tần = 1960 giá trị
+
+classes:
+  - "silence"
+  - "unknown"
+  - "vika"

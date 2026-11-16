@@ -1,0 +1,27 @@
+{
+  "milestone": 2,
+  "status": "PASS",
+  "parity_difference_keras": 0.0,
+  "clip_model": {
+    "path": "deployment/converted/weakword_clip_float32.tflite",
+    "size_bytes": 63864,
+    "input_shape": [
+      1,
+      75,
+      40,
+      1
+    ],
+    "output_shape": [
+      1,
+      1
+    ],
+    "score_test": 0.023583972826600075
+  },
+  "stream_model": {
+    "path": "deployment/converted/weakword_stream_float32.tflite",
+    "size_bytes": 65532,
+    "input_count": 7,
+    "output_count": 7,
+    "score_test": 0.02358400635421276
+  }
+}

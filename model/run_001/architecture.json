@@ -1,0 +1,7 @@
+{
+  "parameters": 13825,
+  "macs_per_frame_estimate": 240224,
+  "macs_per_clip_estimate": 18016800,
+  "receptive_frames": 65,
+  "receptive_field_ms": 1310
+}

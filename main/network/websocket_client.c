@@ -213,7 +213,7 @@ esp_err_t websocket_client_init(void)
 
     esp_websocket_client_config_t ws_cfg = {
         .uri = WS_SERVER_URI,
-        .buffer_size = 16384,
+        .buffer_size = 2048,
         .network_timeout_ms = 10000,
         .reconnect_timeout_ms = 5000,
         .ping_interval_sec = 20,

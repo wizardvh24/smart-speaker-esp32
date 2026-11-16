@@ -5,9 +5,12 @@ idf_component_register(
         "audio/audio_input.c"
         "audio/audio_output.c"
         "board/user_button.c"
+        "board/touch_sensor.c"
+        "board/volume_buttons.c"
         "network/wifi_manager.c"
         "network/websocket_client.c"
         "app/voice_session.c"
+        "audio/audio_dispatcher.c"
     INCLUDE_DIRS
         "."
         "board"
@@ -23,4 +26,7 @@ idf_component_register(
         nvs_flash
         esp_websocket_client
         esp_ringbuf
+        esp_psram
+        vika_kws_v2
+        espressif__esp-tflite-micro
 )

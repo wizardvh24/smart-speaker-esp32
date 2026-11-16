@@ -1,5 +1,6 @@
 #include "audio_output.h"
 #include "audio_types.h"
+#include "audio_dispatcher.h"
 #include "board_pins.h"
 
 #include <stdio.h>
@@ -20,7 +21,7 @@
 
 static const char *TAG = "AUDIO_OUT";
 
-#define AUDIO_RINGBUF_SIZE       (32 * 1024)  /* 32 KB Ring Buffer (~1.0s audio mono 16kHz) */
+#define AUDIO_RINGBUF_SIZE       (20 * 1024)  /* 20 KB Ring Buffer (~640ms audio mono 16kHz) */
 #define PREBUFFER_THRESHOLD_BYTES (9600)      /* 9600 bytes = 300ms audio pre-buffer (chống giật jitter WiFi) */
 
 static i2s_chan_handle_t tx_chan = NULL;
@@ -36,6 +37,8 @@ static float s_volume = 0.60f; /* Âm lượng 60% (to rõ, uy lực, kết hợ
 static volatile bool s_stream_ended = false;
 static volatile bool s_prebuffer_ready = false;
 static volatile bool s_i2s_enabled = false;
+static volatile bool s_tone_playing = false;
+static volatile bool s_chime_playing = false;
 
 /* Bộ đệm nhân bản Mono -> Stereo (Left + Right) cho MAX98357A (320 mẫu mono -> 640 mẫu stereo = 1280 bytes) */
 static int16_t s_stereo_frame[AUDIO_SAMPLES_PER_FRAME * 2];
@@ -299,10 +302,32 @@ esp_err_t audio_output_init(void)
 
 void audio_output_set_volume(float volume)
 {
-    if (volume < 0.0f) volume = 0.0f;
+    if (volume < 0.05f) volume = 0.05f;
     if (volume > 1.0f) volume = 1.0f;
     s_volume = volume;
     ESP_LOGI(TAG, "Audio output volume set to %.0f%%", s_volume * 100.0f);
+}
+
+float audio_output_get_volume(void)
+{
+    return s_volume;
+}
+
+float audio_output_adjust_volume(float delta)
+{
+    float new_vol = s_volume + delta;
+    if (new_vol < 0.05f) new_vol = 0.05f;
+    if (new_vol > 1.0f) new_vol = 1.0f;
+    s_volume = new_vol;
+    ESP_LOGI(TAG, "[VOLUME ADJUSTED] Current Volume: %.0f%% (Delta: %+.0f%%)", s_volume * 100.0f, delta * 100.0f);
+
+    // Nếu loa đang rảnh rỗi, phát âm tick nhẹ (40ms) phản hồi
+    if (!s_stats.is_active && !s_chime_playing && !s_tone_playing) {
+        float tone_freq = (delta > 0.0f) ? 1200.0f : 800.0f;
+        audio_output_play_test_tone(tone_freq, 40);
+    }
+
+    return s_volume;
 }
 
 esp_err_t audio_output_start(uint32_t expected_bytes)
@@ -387,6 +412,7 @@ esp_err_t audio_output_play_test_tone(float freq_hz, uint32_t duration_ms)
         audio_output_init();
     }
 
+    s_tone_playing = true;
     bool was_active = s_stats.is_active;
     if (!was_active && !s_i2s_enabled) {
         i2s_channel_enable(tx_chan);
@@ -440,6 +466,7 @@ esp_err_t audio_output_play_test_tone(float freq_hz, uint32_t duration_ms)
         s_i2s_enabled = false;
     }
 
+    s_tone_playing = false;
     return ESP_OK;
 }
 
@@ -449,11 +476,14 @@ esp_err_t audio_output_play_chime(void)
     ESP_LOGI(TAG, "Playing Smart Speaker Power-on Chime via MAX98357A");
     ESP_LOGI(TAG, "==================================================");
 
+    s_chime_playing = true;
     audio_output_play_test_tone(523.25f, 150);
-    vTaskDelay(pdMS_TO_TICKS(30));
+    vTaskDelay(pdMS_TO_TICKS(40));
     audio_output_play_test_tone(659.25f, 150);
-    vTaskDelay(pdMS_TO_TICKS(30));
+    vTaskDelay(pdMS_TO_TICKS(40));
     audio_output_play_test_tone(783.99f, 220);
+    vTaskDelay(pdMS_TO_TICKS(150));
+    s_chime_playing = false;
 
     return ESP_OK;
 }
@@ -461,7 +491,11 @@ esp_err_t audio_output_play_chime(void)
 esp_err_t audio_output_play_listen_beep(void)
 {
     // Âm ting nốt C6 (1046.5 Hz) dài 80ms thanh thoát
-    return audio_output_play_test_tone(1046.5f, 80);
+    s_chime_playing = true;
+    esp_err_t ret = audio_output_play_test_tone(1046.5f, 80);
+    vTaskDelay(pdMS_TO_TICKS(80));
+    s_chime_playing = false;
+    return ret;
 }
 
 esp_err_t audio_output_deinit(void)
@@ -488,7 +522,7 @@ esp_err_t audio_output_deinit(void)
 
 bool audio_output_is_active(void)
 {
-    return s_stats.is_active;
+    return s_stats.is_active || s_tone_playing || s_chime_playing;
 }
 
 void audio_output_get_stats(audio_output_stats_t *stats)

@@ -1,0 +1,23 @@
+# Cấu hình huấn luyện mô hình DS-CNN trên CPU
+model:
+  name: "ds_cnn_small"
+  first_conv_filters: 16
+  separable_conv_blocks: 4
+  separable_conv_filters: 32
+  kernel_size: [3, 3]
+  strides: [1, 1]
+  dropout_rate: 0.2
+  num_classes: 3
+
+training:
+  batch_size: 32
+  learning_rate: 0.001
+  epochs: 30
+  early_stopping_patience: 5
+  seed: 42
+  device: "cpu"              # Khởi đầu hoàn toàn trên CPU
+
+quantization:
+  enabled: true
+  type: "int8"
+  representative_dataset_size: 100

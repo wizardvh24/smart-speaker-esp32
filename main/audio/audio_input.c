@@ -14,10 +14,11 @@ static bool is_running = false;
 
 /*
  * Cấu hình hệ số khuếch đại phần mềm (Software Gain).
- * Mức x3 (+9.5 dB) kết hợp Soft Limiter:
- * Giữ trọn vẹn chi tiết khi nói nhanh, không bị kịch trần méo tiếng khi nói to.
+ * Mức x6.5 (+16.3 dB) kết hợp Soft Limiter:
+ * Giúp đưa biên độ tiếng nói thường ngày tiệm cận với tập huấn luyện TinyML (~0.12-0.18 RMS),
+ * trong khi Soft Limiter giữ cho đỉnh sóng không bị vỡ/bẹp khi nói sát mic.
  */
-#define MIC_DIGITAL_GAIN_MULTIPLIER 5.0f
+#define MIC_DIGITAL_GAIN_MULTIPLIER 6.5f
 
 /*
  * Bộ lọc thông cao IIR 1st-order (High-Pass Filter, fc ≈ 80 Hz, fs = 16000 Hz).

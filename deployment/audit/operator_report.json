@@ -1,0 +1,22 @@
+{
+  "clip_model_operators": {
+    "InputLayer": 1,
+    "ZeroPadding2D": 6,
+    "Conv2D": 6,
+    "BatchNormalization": 6,
+    "TFOpLambda": 6,
+    "DepthwiseConv2D": 5,
+    "Cropping2D": 1,
+    "GlobalAveragePooling2D": 1,
+    "Dense": 1
+  },
+  "stream_model_operators": {
+    "InputLayer": 7,
+    "TFOpLambda": 19,
+    "Conv2D": 6,
+    "BatchNormalization": 6,
+    "SlicingOpLambda": 21,
+    "DepthwiseConv2D": 5,
+    "Dense": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "model_version": "1.0.0",
+  "architecture": "DSCNNSmall",
+  "parameters": 5314,
+  "test_recall": 0.9333,
+  "test_precision": 0.5714,
+  "test_f1": 0.7089,
+  "false_reject_rate": 0.0667,
+  "latency_ms": 2.3,
+  "model_size_bytes": 5752,
+  "model_size_kb": 5.62,
+  "parity_agreement_pct": 100.0,
+  "chattering_count": 0,
+  "status": "APPROVED_FOR_EDGE_DEPLOYMENT"
+}

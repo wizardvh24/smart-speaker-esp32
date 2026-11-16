@@ -1,0 +1,7 @@
+trigger:
+  consecutive_windows: 2
+  cooldown_sec: 1.5
+  hop_sec: 0.25
+  reset_threshold: 0.35
+  smoothing_window: 2
+  threshold: 0.5

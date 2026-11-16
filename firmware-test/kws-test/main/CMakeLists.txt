@@ -1,0 +1,15 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "vika_kws.c"
+        "vika_features.c"
+        "vika_nn.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_timer
+        esp_system
+        log
+        heap
+        freertos
+)

@@ -1,0 +1,143 @@
+{
+  "project": "ViKa Keyword Spotting (KWS)",
+  "version": "1.0.0",
+  "instructions": "Vui lòng đọc các câu dưới đây một cách tự nhiên. Mỗi câu đọc ở khoảng cách ~0.5m đến 1.5m so với microphone. Đọc rõ ràng hai âm tiết 'Vi-Ka'.",
+  "prompts": {
+    "positive": [
+      {
+        "id": "pos_01",
+        "phrase": "ViKa",
+        "position": "isolated",
+        "note": "Đọc từ khóa độc lập, giọng tự nhiên"
+      },
+      {
+        "id": "pos_02",
+        "phrase": "ViKa ơi",
+        "position": "isolated",
+        "note": "Giọng gọi thân thiện, ngữ điệu hơi cao ở đuôi"
+      },
+      {
+        "id": "pos_03",
+        "phrase": "Này ViKa",
+        "position": "isolated",
+        "note": "Ngữ điệu gọi dứt khoát"
+      },
+      {
+        "id": "pos_04",
+        "phrase": "Hello ViKa",
+        "position": "isolated",
+        "note": "Câu chào tiếng Anh thông dụng"
+      },
+      {
+        "id": "pos_05",
+        "phrase": "ViKa, bật đèn phòng khách",
+        "position": "head",
+        "note": "Từ khóa ở đầu câu, nói liền mạch"
+      },
+      {
+        "id": "pos_06",
+        "phrase": "ViKa, mấy giờ rồi",
+        "position": "head",
+        "note": "Câu hỏi ngắn, từ khóa ở đầu câu"
+      },
+      {
+        "id": "pos_07",
+        "phrase": "ViKa, thời tiết hôm nay thế nào",
+        "position": "head",
+        "note": "Câu lệnh tra cứu thời tiết"
+      },
+      {
+        "id": "pos_08",
+        "phrase": "Này ViKa, bật quạt lên giúp tôi",
+        "position": "middle",
+        "note": "Từ khóa ở giữa câu nói"
+      },
+      {
+        "id": "pos_09",
+        "phrase": "Em ơi ViKa, cho tôi hỏi đường",
+        "position": "middle",
+        "note": "Từ khóa kẹp giữa câu giao tiếp"
+      },
+      {
+        "id": "pos_10",
+        "phrase": "Bật đèn phòng khách đi, ViKa",
+        "position": "tail",
+        "note": "Từ khóa ở cuối câu lệnh"
+      },
+      {
+        "id": "pos_11",
+        "phrase": "Mấy giờ rồi hả ViKa",
+        "position": "tail",
+        "note": "Câu hỏi với từ khóa kết thúc ở đuôi"
+      },
+      {
+        "id": "pos_12",
+        "phrase": "Tắt tivi giúp tôi nhé, ViKa",
+        "position": "tail",
+        "note": "Câu nhờ vả với từ khóa ở cuối"
+      }
+    ],
+    "negative": [
+      {
+        "id": "neg_01",
+        "phrase": "Ví da",
+        "category": "phonetic_confuser",
+        "note": "Từ gần âm cực kỳ dễ nhầm"
+      },
+      {
+        "id": "neg_02",
+        "phrase": "Vi ca",
+        "category": "phonetic_confuser",
+        "note": "Gần âm không dấu"
+      },
+      {
+        "id": "neg_03",
+        "phrase": "Pizza",
+        "category": "phonetic_confuser",
+        "note": "Từ mượn tiếng Anh quen thuộc"
+      },
+      {
+        "id": "neg_04",
+        "phrase": "Đi cà phê",
+        "category": "phonetic_confuser",
+        "note": "Chứa âm /ka/ và ngữ điệu tương đồng"
+      },
+      {
+        "id": "neg_05",
+        "phrase": "Vị khách",
+        "category": "phonetic_confuser",
+        "note": "Chứa phụ âm /v/ và /kh/"
+      },
+      {
+        "id": "neg_06",
+        "phrase": "Bật đèn phòng khách lên",
+        "category": "conversational",
+        "note": "Câu lệnh không có từ khóa"
+      },
+      {
+        "id": "neg_07",
+        "phrase": "Thời tiết hôm nay thế nào",
+        "category": "conversational",
+        "note": "Câu hỏi không chứa từ khóa"
+      },
+      {
+        "id": "neg_08",
+        "phrase": "Mấy giờ rồi bạn ơi",
+        "category": "conversational",
+        "note": "Hỏi giờ tự nhiên"
+      },
+      {
+        "id": "neg_09",
+        "phrase": "Xin chào cả nhà",
+        "category": "conversational",
+        "note": "Chào hỏi đời sống"
+      },
+      {
+        "id": "neg_10",
+        "phrase": "Chúc ngủ ngon",
+        "category": "conversational",
+        "note": "Câu thoại ngắn không chứa ViKa"
+      }
+    ]
+  }
+}

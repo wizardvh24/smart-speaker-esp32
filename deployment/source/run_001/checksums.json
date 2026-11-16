@@ -1,0 +1,22 @@
+{
+  "stream_model.keras": {
+    "size_bytes": 230498,
+    "sha256": "6f3f481156890c481c87e738ab9ad3162fe6acdce232762b751986ac6a5bc393"
+  },
+  "clip_model.keras": {
+    "size_bytes": 287992,
+    "sha256": "87e50146687eadd093d76eb3453b6ae92cd0fc9c5f92838a56dc6adf19fe1e88"
+  },
+  "config.json": {
+    "size_bytes": 1782,
+    "sha256": "8105756bd74c0c440613911e1f81eecc4c2e6e83983726240818599660245e64"
+  },
+  "architecture.json": {
+    "size_bytes": 156,
+    "sha256": "14aa03c142892a3efc53171315bd908bf87249ff0e5312fcf4d589c0b64f28b4"
+  },
+  "best.weights.h5": {
+    "size_bytes": 266896,
+    "sha256": "e03622f046b30c2c0015611ed41d8513dd09b22e25a7035541fc1fbbb4099a2d"
+  }
+}

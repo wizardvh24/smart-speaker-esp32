@@ -3,12 +3,25 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #define DEFAULT_RECORDING_SESSION_SEC 10 // Mặc định ghi âm 10 giây mỗi phiên câu hỏi (vừa đủ tự nhiên, phản hồi nhanh)
+
+/**
+ * @brief Khởi tạo module Voice Session và cấp phát sẵn RingBuffer lúc boot để không bao giờ bị lỗi thiếu RAM khi bấm nút.
+ */
+esp_err_t voice_session_init(void);
+
+/**
+ * @brief Đăng ký KWS Queue handle để voice_session có thể re-register vào dispatcher sau khi session kết thúc.
+ * @param kws_queue Handle Queue KWS từ main.c
+ */
+void voice_session_set_kws_queue(QueueHandle_t kws_queue);
 
 /**
  * @brief Bắt đầu một phiên ghi âm có giới hạn thời gian để test xuất file WAV trên server (Milestone 7).
@@ -41,7 +54,7 @@ esp_err_t voice_session_stop_streaming(void);
 bool voice_session_is_streaming(void);
 
 /**
- * @brief Điều phối sự kiện người dùng tương tác (nhấn nút BOOT / Wake Word).
+ * @brief Điều phối sự kiện người dùng tương tác (nhấn nút BOOT).
  *        - Nếu loa đang phát (DOWNLINK ACTIVE) -> Dừng phát ngay (Barge-in).
  *        - Nếu đang thu âm (RECORDING) -> Dừng thu ngay để chốt câu hỏi (Manual Stop).
  *        - Nếu đang rảnh (IDLE) -> Kích hoạt âm báo ting và mở mic thu âm phiên mới.

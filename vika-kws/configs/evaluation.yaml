@@ -1,0 +1,14 @@
+# Tiêu chí nghiệm thu & đánh giá chất lượng mô hình ViKa KWS
+targets:
+  min_recall: 0.90                # Tối thiểu 90% lần gọi ViKa phải được phát hiện
+  max_false_reject: 0.10          # Tối đa 10% lần gọi bị bỏ sót
+  max_false_triggers_per_hour: 0.5# Tối đa 1 lần tự kích hoạt nhầm trong 2 giờ
+  min_precision: 0.85
+  max_latency_ms: 25.0            # Tối đa 25ms inference trên ESP32-S3
+  max_model_size_kb: 45.0         # Tối đa 45KB file .tflite INT8
+  max_ram_kb: 40.0                # Tối đa 40KB Tensor Arena RAM
+
+trigger_logic:
+  default_threshold: 0.82         # Xác suất tối thiểu của lớp "vika"
+  consecutive_windows: 2          # Cần 2 cửa sổ trượt liên tiếp đạt ngưỡng
+  cooldown_sec: 1.5               # Thời gian nghỉ sau khi kích hoạt
