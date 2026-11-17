@@ -1,0 +1,68 @@
+menu "Voice backend"
+
+    choice VOICE_BACKEND
+        prompt "Voice server backend"
+        default VOICE_BACKEND_VIKA
+        help
+            Chon server thoai ma firmware se ket noi toi. Chi mot backend duoc
+            bien dich; voice_session.c goi qua voice_backend.h nen logic phien
+            khong doi.
+
+        config VOICE_BACKEND_VIKA
+            bool "ServerVika gateway (/v1/voice)"
+            help
+                Giao thuc chinh thuc cua team AI: co auth Bearer, session UUID,
+                frame nhi phan co header JSON, va ACK playback_complete.
+                Device ID/token lay tu main/network/vika_credentials.h
+                (file nay nam trong .gitignore).
+
+        config VOICE_BACKEND_LEGACY
+            bool "Local Python server (server/app.py)"
+            help
+                Giao thuc cu trong repo: khong auth, PCM tho khong dong frame.
+                Giu lai de doi chieu khi ServerVika co van de.
+    endchoice
+
+    config VIKA_WAKE_MODEL_VERSION
+        string "wake_model_version du phong"
+        depends on VOICE_BACKEND_VIKA
+        default "vika-stream-int8"
+        help
+            Chi dung khi vika_v2_model_name() tra ve chuoi rong. Dai 1-128 ky tu.
+
+    config VIKA_WS_BUFFER_SIZE
+        int "WebSocket RX/TX buffer (byte)"
+        depends on VOICE_BACKEND_VIKA
+        range 4096 16384
+        default 8192
+        help
+            Giao thuc cho phep message toi 8192 byte, nen buffer khong duoc
+            nho hon con so do neu muon nhan tron mot message trong mot event.
+            Backend van ghep lai duoc message bi phan manh, nhung de buffer
+            du lon thi re hon.
+
+endmenu
+
+menu "Voice session"
+
+    config VOICE_ACK_ENABLE
+        bool "Phat cau dap ngau nhien sau wake word (\"Da\", \"Co em\"...)"
+        default y
+        help
+            Sau khi nghe "Vika oi", loa dap mot cau ngau nhien roi moi mo mic
+            nghe cau hoi. Handshake voi server chay song song trong luc phat nen
+            khong cong them do tre. Tat thi quay ve tieng "ting" nhu cu.
+            Chi ap dung cho wake word; nut bam / cam ung van dung tieng "ting".
+            Giong doc sinh boi deployment/ack_voices/gen_ack_voices.py.
+
+    config VOICE_ACK_ECHO_GUARD_MS
+        int "Cho tieng vong tat truoc khi mo mic (ms)"
+        depends on VOICE_ACK_ENABLE
+        range 0 500
+        default 60
+        help
+            Sau khi cau dap da phat xong khoi loa, cho them chung nay de tieng
+            vong trong phong tat han, tranh mic thu lai duoi am cua cau dap.
+            Tang len neu server nhan duoc chu "em"/"da" o dau cau hoi.
+
+endmenu

@@ -972,6 +972,28 @@ CONFIG_PARTITION_TABLE_MD5=y
 # end of Partition Table
 
 #
+# Voice backend
+#
+# default:
+CONFIG_VOICE_BACKEND_VIKA=y
+# default:
+# CONFIG_VOICE_BACKEND_LEGACY is not set
+# default:
+CONFIG_VIKA_WAKE_MODEL_VERSION="vika-stream-int8"
+# default:
+CONFIG_VIKA_WS_BUFFER_SIZE=8192
+# end of Voice backend
+
+#
+# Voice session
+#
+# default:
+CONFIG_VOICE_ACK_ENABLE=y
+# default:
+CONFIG_VOICE_ACK_ECHO_GUARD_MS=60
+# end of Voice session
+
+#
 # ESP-NN
 #
 # default:
@@ -982,6 +1004,15 @@ CONFIG_NN_OPTIMIZED=y
 CONFIG_NN_OPTIMIZATIONS=1
 # default:
 # CONFIG_NN_SKIP_NUDGE is not set
+
+#
+# Dual-core worker
+#
+# default:
+CONFIG_NN_DUAL_CORE_WORKER_STACK_SIZE=4096
+# default:
+CONFIG_NN_DUAL_CORE_WORKER_STACK_INTERNAL_FIRST=y
+# end of Dual-core worker
 # end of ESP-NN
 
 #
@@ -3611,8 +3642,17 @@ CONFIG_VIKA_V2_COOLDOWN_FRAMES=25
 # default:
 CONFIG_VIKA_V2_VAD_THRESHOLD_MICRO=3000
 # default:
-CONFIG_VIKA_V2_ARENA_KB=128
+CONFIG_VIKA_V2_ARENA_KB=64
 # end of ViKa KWS v2
+
+#
+# cJSON
+#
+# default:
+CONFIG_CJSON_NESTING_LIMIT=1000
+# default:
+CONFIG_CJSON_CIRCULAR_LIMIT=10000
+# end of cJSON
 
 #
 # ESP TFLite-Micro

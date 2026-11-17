@@ -98,3 +98,6 @@ vika-kws/checkpoints/
 *.workspace
 *.suo
 *.sln.docstates
+
+# ServerVika device credentials (khong commit)
+main/network/vika_credentials.h

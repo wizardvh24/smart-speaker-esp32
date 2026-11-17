@@ -5,7 +5,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "wifi_manager.h"
-#include "websocket_client.h"
+#include "voice_backend.h"
 #include "audio_output.h"
 #include "audio_dispatcher.h"
 #include "user_button.h"
@@ -74,6 +74,7 @@ static void kws_task(void *pvParameters)
                 xQueueReset(s_kws_queue);
 
                 // Kích hoạt phiên hội thoại (phát âm ting, mở mic, kết nối server)
+                voice_session_set_wake_score(res.score);
                 voice_session_handle_user_trigger();
             }
         }
@@ -126,13 +127,19 @@ void app_main(void)
         ESP_LOGE(TAG, "Failed to allocate KWS Queue!");
     }
 
-    // Cấp phát Tensor Arena từ PSRAM (tiết kiệm internal SRAM, đủ cho 108KB runtime)
+    // Cấp phát Tensor Arena. Board hiện KHÔNG bật PSRAM (CONFIG_SPIRAM tắt), nên
+    // arena nằm trong SRAM nội và cạnh tranh trực tiếp với WiFi — kích thước
+    // phải sát với nhu cầu thật của model (xem log "Arena used").
     bool arena_from_psram = false;
+#if CONFIG_SPIRAM
     s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (s_kws_tensor_arena != NULL) {
         arena_from_psram = true;
     } else {
         ESP_LOGW(TAG, "PSRAM alloc failed, falling back to internal SRAM...");
+    }
+#endif
+    if (s_kws_tensor_arena == NULL) {
         s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     }
     if (s_kws_tensor_arena == NULL) {
@@ -178,9 +185,19 @@ void app_main(void)
 skip_kws:;
 
     /* 4. Khởi động kết nối Wi-Fi */
-    ESP_LOGI(TAG, "Pre-WiFi Memory: Free SRAM: %lu KB (Largest: %lu KB)",
-             (unsigned long)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-             (unsigned long)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+    {
+        const size_t pre_wifi_free = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+        ESP_LOGI(TAG, "Pre-WiFi Memory: Free SRAM: %lu KB (Largest: %lu KB)",
+                 (unsigned long)(pre_wifi_free / 1024),
+                 (unsigned long)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+        // Đã đo trên board này: 48 KB thì WiFi không cấp phát nổi frame auth
+        // ("wifi:m f auth", reason=2); ~84 KB thì kết nối bình thường.
+        if (pre_wifi_free < 64 * 1024) {
+            ESP_LOGE(TAG, "!!! SRAM trước WiFi quá thấp (%lu KB) — WiFi gần như chắc chắn sẽ fail auth.",
+                     (unsigned long)(pre_wifi_free / 1024));
+            ESP_LOGE(TAG, "!!! Giảm CONFIG_VIKA_V2_ARENA_KB hoặc các buffer cấp phát lúc boot.");
+        }
+    }
     ESP_LOGI(TAG, "[4/5] Connecting to Wi-Fi...");
     esp_err_t wifi_ret = wifi_manager_init();
     if (wifi_ret != ESP_OK) {
@@ -193,11 +210,15 @@ skip_kws:;
     ESP_LOGI(TAG, "[5/5] Initializing WebSocket Client... (Free SRAM: %lu, Largest block: %lu)",
              (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
-    if (websocket_client_init() == ESP_OK) {
-        websocket_client_start();
+    ESP_LOGI(TAG, "[+] Voice backend: %s", voice_backend_name());
+    if (voice_backend_init() == ESP_OK) {
+        voice_backend_start();
     } else {
         ESP_LOGE(TAG, "Failed to initialize WebSocket client");
     }
+    ESP_LOGI(TAG, "Post-backend Memory: Free SRAM: %lu KB (Largest: %lu KB)",
+             (unsigned long)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned long)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
 
     ESP_LOGI(TAG, "==================================================");
     ESP_LOGI(TAG, "Smart Speaker Ready!");

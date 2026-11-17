@@ -22,6 +22,10 @@ static TaskHandle_t s_reader_task_handle = NULL;
 // Trạng thái hoạt động
 static volatile bool s_is_running = false;
 static volatile bool s_uplink_active = false;
+// Khi true: KHONG day khung live len uplink (pre-roll da xa luc start_uplink van
+// giu nguyen). Dung trong luc loa phat cau dap "Co em" de mic khong thu lai
+// tieng cua chinh loa.
+static volatile bool s_uplink_muted = false;
 static RingbufHandle_t s_uplink_ringbuf = NULL;
 static QueueHandle_t s_kws_queue = NULL;
 
@@ -69,7 +73,10 @@ static void audio_dispatcher_reader_task(void *pvParameters)
         portEXIT_CRITICAL(&s_preroll_spinlock);
 
         // 2. Phân phối sang Uplink Server RingBuffer (khi đang thu âm/hội thoại)
-        if (s_uplink_active && s_uplink_ringbuf != NULL) {
+        if (s_uplink_active && s_uplink_muted) {
+            // Dang phat cau dap: bo khung live (tieng vong cua loa), khong dua KWS.
+            s_stats.uplink_muted_frames++;
+        } else if (s_uplink_active && s_uplink_ringbuf != NULL) {
             BaseType_t rb_res = xRingbufferSend(
                 s_uplink_ringbuf,
                 frame,
@@ -176,8 +183,15 @@ esp_err_t audio_dispatcher_start_uplink(RingbufHandle_t target_ringbuf)
     return ESP_OK;
 }
 
+void audio_dispatcher_set_uplink_muted(bool muted)
+{
+    s_uplink_muted = muted;
+    ESP_LOGI(TAG, "Uplink live frames %s", muted ? "MUTED (dang phat cau dap)" : "UNMUTED");
+}
+
 esp_err_t audio_dispatcher_stop_uplink(void)
 {
+    s_uplink_muted = false;   // khong de mute bi dinh sang phien sau
     s_uplink_active = false;
     s_uplink_ringbuf = NULL;
     ESP_LOGI(TAG, "Uplink disabled.");

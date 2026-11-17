@@ -58,8 +58,12 @@ void vika_v2_get_default_config(vika_v2_config_t *cfg) {
 }
 
 esp_err_t vika_v2_init(const vika_v2_config_t *cfg) {
-    if (cfg == nullptr || cfg->tensor_arena == nullptr || cfg->tensor_arena_size < 100 * 1024) {
-        ESP_LOGE(TAG, "Invalid config or arena size < 100 KB");
+    /* Nguong 32 KB chi de chan cau hinh vo ly. Kich thuoc that do model quyet
+     * dinh: AllocateTensors() ben duoi se bao loi ro rang neu arena thieu.
+     * (Truoc day chan cung 100 KB - con so cua model run_001 - khien model
+     * vika_stream chi dung 45 KB van phai giu cho 128 KB SRAM noi.) */
+    if (cfg == nullptr || cfg->tensor_arena == nullptr || cfg->tensor_arena_size < 32 * 1024) {
+        ESP_LOGE(TAG, "Invalid config or arena size < 32 KB");
         return ESP_ERR_INVALID_ARG;
     }
     s_config = *cfg;

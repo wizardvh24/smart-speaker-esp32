@@ -14,10 +14,27 @@ typedef struct {
     uint32_t total_frames;
     uint32_t total_bytes;
     uint32_t expected_bytes;
+    uint32_t dropped_bytes;   /* So byte bi bo vi RingBuffer day — phai bang 0 */
     double   sum_rms;
     double   last_rms;
     bool     is_active;
 } audio_output_stats_t;
+
+/**
+ * @brief Callback goi khi loa da phat xong mau cuoi va I2S da tat.
+ *
+ * ServerVika yeu cau gui playback_complete SAU khi phat xong, khong phai khi
+ * nhan response_end — day la tin hieu de lam viec do.
+ *
+ * @param played_bytes So byte PCM thuc su da day ra I2S (played_samples * 2).
+ * @param ctx          Con tro nguoi dung dua vao luc dang ky.
+ */
+typedef void (*audio_output_done_cb_t)(uint32_t played_bytes, void *ctx);
+
+/**
+ * @brief Dang ky callback bao da phat xong. Truyen NULL de go.
+ */
+void audio_output_set_done_cb(audio_output_done_cb_t cb, void *ctx);
 
 /**
  * @brief Khởi tạo module Audio Output (Milestone 12 & chuẩn bị I2S TX MAX98357A ở Milestone 13).
@@ -72,6 +89,17 @@ esp_err_t audio_output_play_chime(void);
  * @return esp_err_t ESP_OK nếu thành công.
  */
 esp_err_t audio_output_play_listen_beep(void);
+
+/**
+ * @brief Phát một đoạn PCM mono 16 kHz s16 (ví dụ câu đáp "Có em") rồi CHỜ phát xong.
+ *
+ * Hàm chỉ trả về khi mẫu cuối đã thực sự ra loa (đã đẩy hết DMA), nên caller có
+ * thể mở mic ngay sau đó mà không thu lại tiếng của chính loa.
+ * Từ chối (ESP_ERR_INVALID_STATE) nếu đang phát audio của server.
+ * audio_output_stop() gọi trong lúc phát sẽ ngắt clip ngay; khi đó hàm cũng trả
+ * ESP_ERR_INVALID_STATE để caller biết clip bị ngắt.
+ */
+esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples);
 
 /**
  * @brief Phát một âm sine kiểm tra phần cứng loa MAX98357A.

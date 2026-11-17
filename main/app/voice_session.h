@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "voice_backend.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
@@ -16,6 +17,22 @@ extern "C" {
  * @brief Khởi tạo module Voice Session và cấp phát sẵn RingBuffer lúc boot để không bao giờ bị lỗi thiếu RAM khi bấm nút.
  */
 esp_err_t voice_session_init(void);
+
+/**
+ * @brief Đặt điểm wake word cho lượt sắp tới (gửi trong session_start của ServerVika).
+ *
+ * Gọi ngay trước voice_session_handle_user_trigger() khi trigger đến từ KWS.
+ * Trigger từ nút bấm / cảm ứng không cần gọi; điểm sẽ là 0.
+ */
+void voice_session_set_wake_score(float score);
+
+/**
+ * @brief Dừng thu âm kèm lý do, dùng cho input_end của ServerVika.
+ *
+ * Backend gọi hàm này khi server gửi input_stop, để lý do của server được
+ * phản ánh đúng trong input_end.
+ */
+esp_err_t voice_session_stop_streaming_reason(voice_end_reason_t reason);
 
 /**
  * @brief Đăng ký KWS Queue handle để voice_session có thể re-register vào dispatcher sau khi session kết thúc.

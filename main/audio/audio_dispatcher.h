@@ -21,6 +21,7 @@ typedef struct {
     uint32_t total_frames_captured;     // Tổng số khung đã đọc từ I2S RX
     uint32_t uplink_frames_sent;        // Số khung đã chuyển tiếp lên luồng server
     uint32_t uplink_dropped_frames;     // Số khung uplink bị drop do RingBuffer đầy
+    uint32_t uplink_muted_frames;       // Số khung live bỏ qua khi uplink đang tắt tạm (phát câu đáp)
 } audio_dispatcher_stats_t;
 
 /**
@@ -49,6 +50,15 @@ esp_err_t audio_dispatcher_start_uplink(RingbufHandle_t target_ringbuf);
  * @return esp_err_t ESP_OK nếu thành công.
  */
 esp_err_t audio_dispatcher_stop_uplink(void);
+
+/**
+ * @brief Tắt/mở tạm khung live của uplink mà không dừng uplink.
+ *
+ * Pre-roll đã được xả lúc start_uplink vẫn được giữ nguyên. Dùng khi loa phát
+ * câu đáp sau wake word, để mic không thu tiếng vọng của chính loa.
+ * stop_uplink() tự mở lại.
+ */
+void audio_dispatcher_set_uplink_muted(bool muted);
 
 /**
  * @brief Kiểm tra xem luồng uplink server có đang hoạt động hay không.

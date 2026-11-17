@@ -3,7 +3,9 @@
 #include "audio_output.h"
 #include "audio_types.h"
 #include "audio_dispatcher.h"
-#include "websocket_client.h"
+#include "voice_backend.h"
+#include "ack_voices.h"
+#include "sdkconfig.h"
 #include "vika_kws_v2.h"
 #include <stdio.h>
 #include <string.h>
@@ -17,8 +19,16 @@
 
 static const char *TAG = "VOICE";
 
-#define MIC_RINGBUF_SIZE (12288)  // 12KB đệm RingBuffer nội bộ SRAM (~384ms audio, vừa khít 15 frames pre-roll)
-#define UPLINK_MAX_CHUNK (1920)   // 60ms (1920 bytes) mỗi WebSocket frame - kích hoạt TCP immediate ACK
+// 32KB (~1s audio): dispatcher nạp pre-roll ngay lúc trigger nhưng PCM chỉ được
+// gửi sau session_ready, nên buffer phải chịu được thời gian bắt tay với server.
+#define MIC_RINGBUF_SIZE (32768)
+// 2560 bytes = 1280 sample = 80ms: đúng trần một frame audio của ServerVika.
+#define UPLINK_MAX_CHUNK (2560)
+// Thời gian chờ server cho phép gửi PCM (session_ready).
+#define SESSION_READY_TIMEOUT_MS (3000)
+// Pre-roll mà dispatcher xả ra đầu mỗi phiên: 15 frame x 320 mẫu = 4800 mẫu (300ms).
+// Dưới xa trần 25600 mẫu (1,6s) của ServerVika.
+#define VOICE_PREROLL_SAMPLES     (AUDIO_DISPATCHER_PREROLL_FRAMES * AUDIO_DISPATCHER_FRAME_SAMPLES)
 
 static TaskHandle_t send_task_handle = NULL;
 static RingbufHandle_t mic_ringbuf = NULL;
@@ -27,6 +37,14 @@ static volatile bool is_capturing = false;
 static volatile bool is_streaming = false;
 static uint32_t session_duration_sec = 0;
 
+// Lý do kết thúc đầu vào mic, dùng cho input_end của ServerVika.
+static volatile voice_end_reason_t s_end_reason = VOICE_END_MANUAL;
+// Điểm wake word của lần trigger hiện tại (0 nếu do nút bấm / cảm ứng).
+static float s_wake_score = 0.0f;
+// true nếu trigger kế tiếp đến từ wake word (đặt bởi voice_session_set_wake_score).
+// Được "tiêu thụ" trong voice_session_handle_user_trigger().
+static volatile bool s_trigger_from_wake = false;
+
 // KWS Queue handle — được đặt từ main qua voice_session_set_kws_queue()
 static QueueHandle_t s_kws_queue_handle = NULL;
 
@@ -34,6 +52,54 @@ void voice_session_set_kws_queue(QueueHandle_t kws_queue)
 {
     s_kws_queue_handle = kws_queue;
 }
+
+void voice_session_set_wake_score(float score)
+{
+    s_wake_score = score;
+    s_trigger_from_wake = true;
+}
+
+#if CONFIG_VOICE_ACK_ENABLE
+/*
+ * Mở phiên rồi phát câu đáp ngẫu nhiên ("Có em"...) trước khi stream câu hỏi.
+ *
+ *   1. Tắt tạm khung live của uplink TRƯỚC khi mở uplink: start_uplink vẫn xả
+ *      pre-roll (đang chứa "Vika ơi"), nhưng tiếng của loa sắp phát sẽ không
+ *      lọt lên server.
+ *   2. Mở phiên ngay (session_start) để handshake với server chạy song song với
+ *      câu đáp, không cộng thêm độ trễ.
+ *   3. Phát câu đáp; hàm phát chỉ trả về khi mẫu cuối đã ra khỏi loa.
+ *   4. Chờ thêm một chút cho tiếng vọng trong phòng tắt hẳn, rồi mở mic.
+ */
+static esp_err_t voice_session_start_with_ack(uint32_t duration_sec)
+{
+    audio_dispatcher_set_uplink_muted(true);
+
+    esp_err_t err = voice_session_start_recording(duration_sec);
+    if (err != ESP_OK) {
+        audio_dispatcher_set_uplink_muted(false);
+        return err;
+    }
+
+    const ack_voice_t *v = ack_voice_pick();
+    if (v != NULL) {
+        ESP_LOGI(TAG, "-> Câu đáp: \"%s\" (%u ms)", v->text,
+                 (unsigned)(v->samples * 1000 / AUDIO_SAMPLE_RATE_16K));
+        if (audio_output_play_pcm(v->pcm, v->samples) != ESP_OK) {
+            // Bị ngắt (người dùng bấm hủy) hoặc loa bận: phiên đã/đang được dừng,
+            // không mở mic nữa.
+            ESP_LOGW(TAG, "-> Câu đáp bị ngắt, không mở mic.");
+            audio_dispatcher_set_uplink_muted(false);
+            return ESP_ERR_INVALID_STATE;
+        }
+        vTaskDelay(pdMS_TO_TICKS(CONFIG_VOICE_ACK_ECHO_GUARD_MS));
+    }
+
+    audio_dispatcher_set_uplink_muted(false);
+    ESP_LOGI(TAG, "-> Mic mở, đang nghe câu hỏi...");
+    return ESP_OK;
+}
+#endif
 
 esp_err_t voice_session_init(void)
 {
@@ -64,6 +130,17 @@ static void mic_send_task(void *pvParameters)
 
     ESP_LOGI(TAG, "Mic WebSocket Send Task started (Drain Mode, Max Chunk %dB)", UPLINK_MAX_CHUNK);
 
+    /* ServerVika cấm gửi PCM trước session_ready. Audio vẫn tiếp tục chảy vào
+     * RingBuffer trong lúc chờ, nên pre-roll không bị lệch. */
+    esp_err_t ready = voice_backend_wait_ready(SESSION_READY_TIMEOUT_MS);
+    if (ready != ESP_OK) {
+        ESP_LOGE(TAG, "Server không sẵn sàng (%s) — hủy phiên thu âm", esp_err_to_name(ready));
+        audio_dispatcher_stop_uplink();
+        is_capturing = false;
+        is_streaming = false;
+        goto session_cleanup;
+    }
+
     while (is_streaming) {
         size_t item_size = 0;
         /* Rút dữ liệu có sẵn trong RingBuffer (tối đa 3200 bytes = 100ms) */
@@ -86,8 +163,8 @@ static void mic_send_task(void *pvParameters)
             sum_rms += frame_rms;
             rms_frames_count++;
 
-            /* Gửi ngay qua WebSocket (không vTaskDelay để xả sạch buffer) */
-            int bytes_sent = websocket_client_send_binary((const char *)item, item_size);
+            /* Gửi ngay qua backend (không vTaskDelay để xả sạch buffer) */
+            int bytes_sent = voice_backend_send_audio((const uint8_t *)item, item_size);
             vRingbufferReturnItem(mic_ringbuf, item);
 
             if (bytes_sent > 0) {
@@ -116,6 +193,7 @@ static void mic_send_task(void *pvParameters)
                          (unsigned long)total_bytes_sent, (double)total_bytes_sent / 32000.0);
                 audio_dispatcher_stop_uplink();
                 is_capturing = false;
+                s_end_reason = VOICE_END_LIMIT;
             }
         } else {
             /* RingBuffer đang trống: nếu capture đã kết thúc thì hoàn tất phiên gửi */
@@ -126,19 +204,21 @@ static void mic_send_task(void *pvParameters)
         }
     }
 
-    /* Gửi audio_end lên server */
-    const char *audio_end_payload = "{\"type\":\"audio_end\"}";
-    ESP_LOGI(TAG, "Sending audio_end JSON to server...");
-    websocket_client_send_text(audio_end_payload, strlen(audio_end_payload));
+    /* Kết thúc đầu vào mic (ServerVika: input_end với final_seq/total_samples) */
+    voice_backend_end_turn(s_end_reason);
 
     is_streaming = false;
 
+session_cleanup:
+
     ESP_LOGI(TAG, "==================================================");
-    ESP_LOGI(TAG, "Audio session completed successfully!");
-    ESP_LOGI(TAG, "Total audio sent: %lu bytes (%.2f seconds)",
-             (unsigned long)total_bytes_sent,
-             (double)total_bytes_sent / 32000.0);
-    ESP_LOGI(TAG, "Server is saving WAV file to sessions/ directory.");
+    if (total_bytes_sent > 0) {
+        ESP_LOGI(TAG, "Uplink hoàn tất: %lu bytes (%.2f giây audio)",
+                 (unsigned long)total_bytes_sent,
+                 (double)total_bytes_sent / 32000.0);
+    } else {
+        ESP_LOGW(TAG, "Uplink kết thúc mà không gửi được mẫu nào!");
+    }
     ESP_LOGI(TAG, "==================================================");
 
     if (mic_ringbuf != NULL) {
@@ -164,8 +244,8 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
         return ESP_OK;
     }
 
-    if (!websocket_client_is_connected()) {
-        ESP_LOGE(TAG, "Cannot start recording: WebSocket not connected");
+    if (!voice_backend_is_connected()) {
+        ESP_LOGE(TAG, "Cannot start recording: backend not connected");
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -182,19 +262,22 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
         vRingbufferReset(mic_ringbuf);
     }
 
-    /* 2. Bắt đầu luồng chuyển tiếp Single-Reader & Xả Pre-roll vào RingBuffer */
+    /* 2. Mở phiên với server TRƯỚC, để frame đầu tiên có session_id hợp lệ.
+     *    Pre-roll vẫn nằm nguyên trong bộ đệm vòng của dispatcher nên không mất. */
+    s_end_reason = VOICE_END_MANUAL;
+    esp_err_t begin_err = voice_backend_begin_turn(s_wake_score, VOICE_PREROLL_SAMPLES);
+    if (begin_err != ESP_OK) {
+        ESP_LOGE(TAG, "Không mở được phiên với server: %s", esp_err_to_name(begin_err));
+        return begin_err;
+    }
+
+    /* 3. Bắt đầu luồng chuyển tiếp Single-Reader & Xả Pre-roll vào RingBuffer */
     is_capturing = true;
     is_streaming = true;
     audio_dispatcher_start_uplink(mic_ringbuf);
     // Dừng feeding KWS queue trong suốt phiên uplink (Dispatcher đã handle bằng else-if
     // nhưng unregister để không lãng phí stack KWS task và tránh race condition)
     audio_dispatcher_unregister_kws_queue();
-
-    /* 3. Gửi thông báo audio_start qua WebSocket */
-    const char *audio_start_payload =
-        "{\"type\":\"audio_start\",\"sample_rate\":16000,\"channels\":1,\"format\":\"pcm_s16le\"}";
-    ESP_LOGI(TAG, "Sending audio_start JSON to server");
-    websocket_client_send_text(audio_start_payload, strlen(audio_start_payload));
 
     /* 4. Khởi động Send task chuyển tiếp mạng */
     BaseType_t ret = xTaskCreate(
@@ -226,12 +309,18 @@ esp_err_t voice_session_start_streaming(void)
     return voice_session_start_recording(0);
 }
 
-esp_err_t voice_session_stop_streaming(void)
+esp_err_t voice_session_stop_streaming_reason(voice_end_reason_t reason)
 {
+    s_end_reason = reason;
     audio_dispatcher_stop_uplink();
     is_capturing = false;
     vika_v2_reset();
     return ESP_OK;
+}
+
+esp_err_t voice_session_stop_streaming(void)
+{
+    return voice_session_stop_streaming_reason(VOICE_END_MANUAL);
 }
 
 bool voice_session_is_streaming(void)
@@ -244,10 +333,23 @@ void voice_session_handle_user_trigger(void)
     ESP_LOGI(TAG, "--------------------------------------------------");
     ESP_LOGI(TAG, "[TRIGGER] User Interaction Event received");
 
+    // Tiêu thụ cờ nguồn trigger + điểm wake, để lần bấm nút sau không mang theo
+    // điểm wake cũ.
+    const bool from_wake = s_trigger_from_wake;
+    s_trigger_from_wake = false;
+    if (!from_wake) {
+        s_wake_score = 0.0f;
+    }
+
     // 1. Nếu loa đang phát (DOWNLINK ACTIVE) -> Dừng phát ngay (Barge-in / Stop Talking)!
     if (audio_output_is_active()) {
         ESP_LOGI(TAG, "-> Action: Barge-in! Stopping speaker playback immediately.");
-        audio_output_stop();
+        voice_backend_cancel("barge_in");
+        // Nếu đang trong lúc phát câu đáp thì mic cũng đã mở phiên: dừng luôn,
+        // kẻo câu hỏi bị stream vào một phiên vừa bị hủy.
+        if (voice_session_is_streaming()) {
+            voice_session_stop_streaming_reason(VOICE_END_MANUAL);
+        }
         return;
     }
 
@@ -259,13 +361,20 @@ void voice_session_handle_user_trigger(void)
     }
 
     // 3. Nếu đang ở trạng thái rảnh (IDLE) -> Mở mic, phát tiếng ting, bắt đầu thu âm!
-    if (websocket_client_is_connected()) {
+    if (voice_backend_is_connected()) {
         ESP_LOGI(TAG, "-> Action: Starting new conversation session (Max 15s or Auto VAD stop).");
-        // Phát âm ting nốt C6 ngắn 80ms báo hiệu mic mở
+#if CONFIG_VOICE_ACK_ENABLE
+        if (from_wake) {
+            // Wake word: đáp "Có em"... trước rồi mới nghe.
+            voice_session_start_with_ack(15);
+            return;
+        }
+#endif
+        // Nút bấm / cảm ứng: âm ting nốt C6 ngắn 80ms báo hiệu mic mở
         audio_output_play_listen_beep();
         vTaskDelay(pdMS_TO_TICKS(100)); // Nghỉ ngắn 100ms để âm ting kết thúc hoàn toàn trước khi mic mở
         voice_session_start_recording(15);
     } else {
-        ESP_LOGW(TAG, "-> Ignored: WebSocket is not connected to server yet!");
+        ESP_LOGW(TAG, "-> Ignored: backend chưa kết nối tới server!");
     }
 }

@@ -1,3 +1,27 @@
+# Chon backend thoai theo Kconfig: chi mot implementation duoc bien dich.
+#
+# Luu y: o pha CMAKE_BUILD_EARLY_EXPANSION (IDF quet REQUIRES truoc), cac bien
+# CONFIG_* CHUA ton tai. Pha do khong dung SRCS nen chon gi cung duoc; chi o pha
+# that moi kiem tra va chon dung backend.
+if(CMAKE_BUILD_EARLY_EXPANSION)
+    set(VOICE_BACKEND_SRCS "network/legacy_backend.c")
+else()
+    # Chot chan: neu Kconfig khong duoc nap (vi du Kconfig.projbuild dat sai cho,
+    # phai o goc component main/), CMake se am tham roi ve nhanh else va build
+    # nham backend ma khong bao gi. Bao loi thay vi vay.
+    if(NOT CONFIG_VOICE_BACKEND_VIKA AND NOT CONFIG_VOICE_BACKEND_LEGACY)
+        message(FATAL_ERROR
+            "Khong thay CONFIG_VOICE_BACKEND_*. Kiem tra main/Kconfig.projbuild "
+            "co nam o thu muc goc cua component main khong.")
+    endif()
+
+    if(CONFIG_VOICE_BACKEND_VIKA)
+        set(VOICE_BACKEND_SRCS "network/vika_backend.c" "network/vika_protocol.c")
+    else()
+        set(VOICE_BACKEND_SRCS "network/legacy_backend.c")
+    endif()
+endif()
+
 idf_component_register(
     SRCS
         "main.c"
@@ -11,6 +35,9 @@ idf_component_register(
         "network/websocket_client.c"
         "app/voice_session.c"
         "audio/audio_dispatcher.c"
+        "audio/ack_voices.c"
+        "audio/ack_voices_data.c"
+        ${VOICE_BACKEND_SRCS}
     INCLUDE_DIRS
         "."
         "board"
@@ -29,4 +56,5 @@ idf_component_register(
         esp_psram
         vika_kws_v2
         espressif__esp-tflite-micro
+        espressif__cjson
 )

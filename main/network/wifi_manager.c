@@ -1,6 +1,8 @@
 #include "wifi_manager.h"
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
@@ -14,7 +16,6 @@
 
 static const char *TAG = "WIFI";
 
-
 #define WIFI_SSID       "SHK_T"
 #define WIFI_PASSWORD   "1234567800"
 
@@ -23,6 +24,75 @@ static const char *TAG = "WIFI";
 #define WIFI_FAIL_BIT      BIT1
 
 #define WIFI_MAX_RETRY     10
+
+/* Ten cac che do bao mat, de doi chieu voi threshold.authmode */
+static const char *authmode_name(wifi_auth_mode_t m)
+{
+    switch (m) {
+        case WIFI_AUTH_OPEN:            return "OPEN";
+        case WIFI_AUTH_WEP:             return "WEP";
+        case WIFI_AUTH_WPA_PSK:         return "WPA_PSK";
+        case WIFI_AUTH_WPA2_PSK:        return "WPA2_PSK";
+        case WIFI_AUTH_WPA_WPA2_PSK:    return "WPA_WPA2_PSK";
+        case WIFI_AUTH_WPA3_PSK:        return "WPA3_PSK";
+        case WIFI_AUTH_WPA2_WPA3_PSK:   return "WPA2_WPA3_PSK";
+        case WIFI_AUTH_WAPI_PSK:        return "WAPI_PSK";
+        default:                        return "KHAC";
+    }
+}
+
+/*
+ * Quet va in ra tat ca AP board nhin thay. Chi goi khi da that bai ket noi
+ * (quet trong luc dang connect se xung dot). Dung de biet: co thay SSID khong,
+ * song manh bao nhieu, kenh nao, bao mat gi.
+ */
+static void wifi_scan_report(void)
+{
+    ESP_LOGW(TAG, "===== QUET CHAN DOAN: cac mang board nhin thay =====");
+
+    wifi_scan_config_t scan_cfg = { .show_hidden = true };
+    if (esp_wifi_scan_start(&scan_cfg, true) != ESP_OK) {
+        ESP_LOGE(TAG, "Quet that bai");
+        return;
+    }
+
+    uint16_t count = 0;
+    esp_wifi_scan_get_ap_num(&count);
+    if (count == 0) {
+        ESP_LOGE(TAG, "Khong thay BAT KY mang 2.4GHz nao -> kiem tra anten/phan cung");
+        return;
+    }
+    if (count > 20) count = 20;
+
+    wifi_ap_record_t *recs = calloc(count, sizeof(wifi_ap_record_t));
+    if (recs == NULL) {
+        return;
+    }
+    esp_wifi_scan_get_ap_records(&count, recs);
+
+    bool found = false;
+    for (int i = 0; i < count; i++) {
+        const bool is_target = (strcmp((const char *)recs[i].ssid, WIFI_SSID) == 0);
+        if (is_target) found = true;
+        ESP_LOGW(TAG, "  %c SSID='%s' RSSI=%d dBm kenh=%d bao_mat=%s",
+                 is_target ? '>' : ' ',
+                 (const char *)recs[i].ssid, recs[i].rssi,
+                 recs[i].primary, authmode_name(recs[i].authmode));
+    }
+    free(recs);
+
+    if (!found) {
+        ESP_LOGE(TAG, "KHONG thay '%s' trong danh sach tren.", WIFI_SSID);
+        ESP_LOGE(TAG, "  -> Sai ten SSID, hoac AP chi phat 5GHz, hoac ngoai vung phu song.");
+    } else {
+        ESP_LOGW(TAG, "Thay '%s'. Neu RSSI yeu hon -75 dBm thi song qua yeu,", WIFI_SSID);
+        ESP_LOGW(TAG, "  AP se bo qua frame auth -> dung reason=2 nhu dang gap. Hay dua board lai gan AP.");
+    }
+    ESP_LOGW(TAG, "====================================================");
+}
+
+
+
 
 
 static EventGroupHandle_t wifi_event_group;
@@ -51,13 +121,25 @@ static void wifi_event_handler(
         event_base == WIFI_EVENT &&
         event_id == WIFI_EVENT_STA_DISCONNECTED) {
 
+        /* Ma ly do cho biet chinh xac that bai o dau:
+         *   201 NO_AP_FOUND          -> khong thay SSID (sai ten, ngoai vung,
+         *                               hoac AP chi phat 5GHz - ESP32 chi 2.4GHz)
+         *   202 AUTH_FAIL / 15 HANDSHAKE_TIMEOUT / 205 CONNECTION_FAIL -> sai mat khau
+         *   Bang day du: esp_wifi_types.h, enum wifi_err_reason_t
+         */
+        const wifi_event_sta_disconnected_t *disc =
+            (const wifi_event_sta_disconnected_t *)event_data;
+        const int reason = (disc != NULL) ? (int)disc->reason : -1;
+
         if (retry_count < WIFI_MAX_RETRY) {
 
             retry_count++;
 
             ESP_LOGW(
                 TAG,
-                "Disconnected, retry %d/%d",
+                "Disconnected (SSID='%s', reason=%d), retry %d/%d",
+                WIFI_SSID,
+                reason,
                 retry_count,
                 WIFI_MAX_RETRY
             );
@@ -66,7 +148,14 @@ static void wifi_event_handler(
 
         } else {
 
-            ESP_LOGE(TAG, "Wi-Fi connection failed");
+            ESP_LOGE(TAG, "Wi-Fi connection failed (SSID='%s', reason=%d)",
+                     WIFI_SSID, reason);
+            if (reason == 201) {
+                ESP_LOGE(TAG, "  -> Khong tim thay mang '%s'. Kiem tra ten SSID, "
+                              "vung phu song, va AP phai phat 2.4GHz.", WIFI_SSID);
+            } else if (reason == 202 || reason == 15 || reason == 205) {
+                ESP_LOGE(TAG, "  -> Sai mat khau WiFi.");
+            }
 
             xEventGroupSetBits(
                 wifi_event_group,
@@ -273,6 +362,9 @@ esp_err_t wifi_manager_init(void)
         TAG,
         "Unable to connect to Wi-Fi"
     );
+
+    /* Da ngung retry nen quet duoc an toan: in ra board thuc su thay gi. */
+    wifi_scan_report();
 
     return ESP_FAIL;
 }

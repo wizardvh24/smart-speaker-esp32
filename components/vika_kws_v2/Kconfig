@@ -59,11 +59,21 @@ menu "ViKa KWS v2"
 
     config VIKA_V2_ARENA_KB
         int "Tensor arena size (KB)"
-        range 100 256
-        default 128
+        range 48 256
+        default 64 if VIKA_V2_MODEL_STREAM
+        default 128 if VIKA_V2_MODEL_LEGACY
         help
-            Kich thuoc tensor arena cap phat cho TFLite Micro. vika_v2_init()
-            tu choi arena nho hon 100 KB. Xem log "Arena used: N bytes" luc khoi
-            dong de biet con bao nhieu bien an toan.
+            Kich thuoc tensor arena cap phat cho TFLite Micro, tu SRAM NOI
+            (board nay khong bat PSRAM). Moi KB thua o day la mot KB WiFi
+            khong co - arena qua lon lam WiFi khong cap phat duoc frame
+            (log "wifi:m f auth", reason=2).
+
+            Da do thuc te:
+              vika_stream_int8     dung 45 588 byte -> 64 KB la du
+              vika_kws_stream_int8 (run_001) can ~108 KB -> 128 KB
+
+            LUU Y: doi model trong menuconfig KHONG tu doi gia tri nay neu no
+            da duoc luu trong sdkconfig. Chuyen sang legacy thi tu dat 128.
+            Xem log "Arena used: N bytes" luc khoi dong de biet bien an toan.
 
 endmenu
