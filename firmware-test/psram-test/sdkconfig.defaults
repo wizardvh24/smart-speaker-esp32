@@ -1,0 +1,9 @@
+# Project test PSRAM toi thieu: moi thu theo mac dinh IDF, chi bat PSRAM octal.
+# Muc dich: tach "phan cung / IDF" khoi "cau hinh project smart-speaker".
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_MEMTEST=y
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y

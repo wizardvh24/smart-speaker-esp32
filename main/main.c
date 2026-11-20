@@ -14,6 +14,9 @@
 #include "voice_session.h"
 #include "vika_kws_v2.h"
 #include "esp_heap_caps.h"
+#if CONFIG_DEVICE_CONTROL_ENABLE
+#include "control_channel.h"
+#endif
 
 static const char *TAG = "MAIN";
 
@@ -127,21 +130,20 @@ void app_main(void)
         ESP_LOGE(TAG, "Failed to allocate KWS Queue!");
     }
 
-    // Cấp phát Tensor Arena. Board hiện KHÔNG bật PSRAM (CONFIG_SPIRAM tắt), nên
-    // arena nằm trong SRAM nội và cạnh tranh trực tiếp với WiFi — kích thước
-    // phải sát với nhu cầu thật của model (xem log "Arena used").
+    // Cấp phát Tensor Arena — LUÔN ưu tiên SRAM nội, kể cả khi đã bật PSRAM:
+    // inference chạy mỗi 20 ms và đọc/ghi activations + state tensor liên tục;
+    // trên PSRAM cache miss làm inference chậm hơn và có thể trễ khung (giảm độ
+    // nhạy wake). PSRAM chỉ là phương án dự phòng khi SRAM nội không đủ.
+    // Kích thước phải sát nhu cầu thật của model (xem log "Arena used").
     bool arena_from_psram = false;
+    s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 #if CONFIG_SPIRAM
-    s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (s_kws_tensor_arena != NULL) {
-        arena_from_psram = true;
-    } else {
-        ESP_LOGW(TAG, "PSRAM alloc failed, falling back to internal SRAM...");
+    if (s_kws_tensor_arena == NULL) {
+        ESP_LOGW(TAG, "Internal SRAM alloc failed, falling back to PSRAM (KWS sẽ chậm hơn)...");
+        s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        arena_from_psram = (s_kws_tensor_arena != NULL);
     }
 #endif
-    if (s_kws_tensor_arena == NULL) {
-        s_kws_tensor_arena = (uint8_t *)heap_caps_aligned_alloc(16, KWS_TENSOR_ARENA_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    }
     if (s_kws_tensor_arena == NULL) {
         ESP_LOGE(TAG, "[-] FATAL: Cannot allocate %u KB tensor arena!", (unsigned)(KWS_TENSOR_ARENA_SIZE / 1024));
         goto skip_kws;
@@ -219,6 +221,17 @@ skip_kws:;
     ESP_LOGI(TAG, "Post-backend Memory: Free SRAM: %lu KB (Largest: %lu KB)",
              (unsigned long)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned long)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+
+#if CONFIG_DEVICE_CONTROL_ENABLE
+    /* Kênh điều khiển thiết bị: độc lập với kênh thoại, lỗi chỉ log. */
+    if (control_channel_start() != ESP_OK) {
+        ESP_LOGE(TAG, "Kênh điều khiển thiết bị không khởi động được (thoại vẫn chạy bình thường)");
+    }
+    ESP_LOGI(TAG, "Post-control Memory: Free SRAM: %lu KB (Largest: %lu KB), PSRAM: %lu KB",
+             (unsigned long)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned long)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned long)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+#endif
 
     ESP_LOGI(TAG, "==================================================");
     ESP_LOGI(TAG, "Smart Speaker Ready!");

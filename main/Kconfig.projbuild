@@ -66,3 +66,122 @@ menu "Voice session"
             Tang len neu server nhan duoc chu "em"/"da" o dau cau hoi.
 
 endmenu
+
+menu "Device control (VIKA -> home gateway)"
+
+    config DEVICE_CONTROL_ENABLE
+        bool "Dieu khien thiet bi qua home gateway"
+        depends on VOICE_BACKEND_VIKA
+        default y
+        help
+            Mo kenh /v1/control toi ServerVika, nhan lenh "bat den phong khach"
+            va chuyen sang home gateway qua MQTT (gateway lam broker, speaker chi
+            la client). Danh muc thiet bi lay tu gateway.
+
+            Chay hoan toan trong SRAM noi (PSRAM tren board nay khong dung duoc
+            voi IDF 6.0 - xem firmware-test/psram-test). Thuong truc ~25-30 KB,
+            khong giu buffer lon co dinh. Tat muc nay thi firmware build ra DUNG
+            nhu truoc khi co tinh nang (khong bien dich file nao trong
+            main/control/).
+
+            URI, MQTT user/pass va gateway du phong nam trong
+            main/network/vika_credentials.h (da gitignore).
+
+    choice GW_ROUTE
+        prompt "Duong gui lenh tren gateway"
+        depends on DEVICE_CONTROL_ENABLE
+        default GW_ROUTE_SPEAKER_REQUEST
+        help
+            Cach speaker dua lenh vao home gateway.
+
+        config GW_ROUTE_SPEAKER_REQUEST
+            bool "multipleGateway/speakerRequest (chuan speaker_communication.md)"
+            help
+                Chuan gateway da trien khai (document/speaker_communication.md
+                muc 2.3): publish nguyen khoi {requestID, typeMessage, dataMessage}
+                cua VIKA len multipleGateway/speakerRequest (boc envelope lien
+                gateway). Device-management goi lenh Zigbee/BLE va tra result ve
+                multipleGateway/speaker/<MAC speaker>/result.
+
+        config GW_ROUTE_DIRECT_DRIVER
+            bool "Thang driver (gateway chua sua)"
+            help
+                Dung dung co che lien gateway hien co: Zigbee -> bridge/toZigbeeHandle
+                voi {commandType, deviceID=EUI, endpointID}; BLE ->
+                bridge/toBluetoothHandle voi khoi lenh chuan. Zigbee chi ho tro
+                traitOnOff theo duong nay.
+    endchoice
+
+    choice GW_RESULT
+        prompt "Xac nhan thuc thi tu gateway"
+        depends on DEVICE_CONTROL_ENABLE
+        default GW_RESULT_WAIT
+        help
+            Khi nao speaker bao command_result "succeeded" cho VIKA.
+
+        config GW_RESULT_WAIT
+            bool "Cho ket qua cua gateway (speaker_communication.md muc 2.3)"
+            help
+                Cho ban tin multipleGateway/speaker/<MAC>/result. Khong nhan duoc
+                trong thoi han thi KHONG gui command_result: VIKA se noi "da gui
+                nhung chua nhan xac nhan" thay vi noi sai "da bat".
+
+        config GW_RESULT_PUBACK
+            bool "Chi can broker nhan (PUBACK) - de demo"
+            help
+                Bao succeeded voi state_source "unknown" ngay khi broker gateway
+                nhan lenh. Neu gateway bo qua lenh, loa van noi "da bat".
+    endchoice
+
+    config GW_MQTT_PORT
+        int "Cong MQTT broker cua gateway"
+        depends on DEVICE_CONTROL_ENABLE
+        default 1883
+
+    config DEVICE_CONTROL_CMD_TIMEOUT_MS
+        int "Thoi gian toi da cho gateway thuc thi mot lenh (ms)"
+        depends on DEVICE_CONTROL_ENABLE
+        range 500 10000
+        default 3000
+        help
+            Luon bi cat them theo expires_at cua lenh (mac dinh VIKA cho 5 s).
+
+    config DEVICE_CONTROL_LIST_TIMEOUT_MS
+        int "Thoi gian cho gateway tra danh sach thiet bi (ms)"
+        depends on DEVICE_CONTROL_ENABLE
+        range 500 10000
+        default 3000
+        help
+            VIKA chi cho catalogue_request toi da 5 s.
+
+    config DEVICE_CONTROL_MIN_FREE_KB
+        int "SRAM trong toi thieu de bat tinh nang (KB)"
+        depends on DEVICE_CONTROL_ENABLE
+        range 30 120
+        default 45
+        help
+            Kiem tra luc khoi dong, SAU khi kenh thoai da chay. Thap hon muc nay
+            thi tinh nang tu tat (chi log loi), kenh thoai khong bi anh huong.
+            Tinh nang can ~25-30 KB thuong truc, phan con lai la du phong cho
+            WiFi/TCP.
+
+    config DEVICE_CONTROL_RESERVE_KB
+        int "SRAM luon chua lai cho WiFi / kenh thoai (KB)"
+        depends on DEVICE_CONTROL_ENABLE
+        range 8 64
+        default 16
+        help
+            Moi lan cap phat tam thoi (ban tin danh muc, listDevice...) chi lam
+            neu sau do van con it nhat chung nay SRAM trong. Khong du thi bo ban
+            tin do va log loi, thay vi lam WiFi / kenh thoai het bo nho.
+
+    config DEVICE_CONTROL_MAX_LIST_KB
+        int "Kich thuoc toi da ban tin listDevice tu gateway (KB)"
+        depends on DEVICE_CONTROL_ENABLE
+        range 4 32
+        default 12
+        help
+            listDevice duoc nhan vao SRAM noi. Gateway nen gui danh sach gon
+            (bo deviceInfo, customData) de vua tran nay.
+
+endmenu

@@ -1,0 +1,49 @@
+[
+  {
+    "deviceName": "Đèn trần",
+    "deviceLocate": "Phòng khách",
+    "gatewayID": "GW_MOCK_001",
+    "connectivityType": "bluetooth",
+    "deviceID": "DC234D010203",
+    "deviceEUI": "DC234D010203",
+    "deviceType": "typeRDRGBCCTLight",
+    "elementCnt": 1,
+    "deviceInfo": { "manufacturer": "VNPT", "model": "RD_BLE_RGBCCT", "hwVersion": "1.0", "swVersion": "1.0" },
+    "deviceTrait": {
+      "numChild": 1,
+      "deviceChild": [
+        {
+          "child": "0x0002",
+          "childName": "null",
+          "childInfo": [
+            { "traitName": "traitOnOff", "bindDirection": "In", "value": "null" },
+            { "traitName": "traitBrightness", "bindDirection": "In", "value": "null" },
+            { "traitName": "traitTempColor", "bindDirection": "In", "value": "null" },
+            { "traitName": "traitColor", "bindDirection": "In", "value": "null" }
+          ]
+        }
+      ]
+    },
+    "customData": { "data1": "null", "data2": "null", "data3": "null" }
+  },
+  {
+    "deviceName": "Công tắc 2 nút",
+    "deviceLocate": "Hành lang",
+    "gatewayID": "GW_MOCK_001",
+    "connectivityType": "zigbee",
+    "deviceID": "0x4A2B",
+    "deviceEUI": "00124b001a2b3c4d",
+    "deviceType": "typeOnOffLight",
+    "deviceInfo": { "manufacturer": "Tuya", "model": "TS0002", "hwVersion": "1.0", "swVersion": "1.0.5" },
+    "deviceTrait": {
+      "numChild": 2,
+      "deviceChild": [
+        { "child": 1, "childName": "Đèn cầu thang",
+          "childInfo": [ { "traitName": "traitOnOff", "bindDirection": "In", "value": "null" } ] },
+        { "child": 2, "childName": "Đèn hành lang",
+          "childInfo": [ { "traitName": "traitOnOff", "bindDirection": "In", "value": "null" } ] }
+      ]
+    },
+    "customData": { "data1": "null", "data2": "null", "data3": "null" }
+  }
+]

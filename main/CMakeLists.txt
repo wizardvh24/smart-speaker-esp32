@@ -22,6 +22,18 @@ else()
     endif()
 endif()
 
+# Dieu khien thiet bi qua home gateway. Tat CONFIG_DEVICE_CONTROL_ENABLE thi
+# khong bien dich file nao trong control/ -> firmware y nhu truoc.
+set(DEVICE_CONTROL_SRCS "")
+if(NOT CMAKE_BUILD_EARLY_EXPANSION AND CONFIG_DEVICE_CONTROL_ENABLE)
+    set(DEVICE_CONTROL_SRCS
+        "control/control_proto.c"
+        "control/control_channel.c"
+        "control/device_catalogue.c"
+        "control/gw_discovery.c"
+        "control/gw_bridge.c")
+endif()
+
 idf_component_register(
     SRCS
         "main.c"
@@ -38,12 +50,14 @@ idf_component_register(
         "audio/ack_voices.c"
         "audio/ack_voices_data.c"
         ${VOICE_BACKEND_SRCS}
+        ${DEVICE_CONTROL_SRCS}
     INCLUDE_DIRS
         "."
         "board"
         "audio"
         "network"
         "app"
+        "control"
     REQUIRES
         esp_driver_i2s
         esp_driver_gpio
@@ -57,4 +71,8 @@ idf_component_register(
         vika_kws_v2
         espressif__esp-tflite-micro
         espressif__cjson
+        espressif__mqtt
+        esp_timer
+        mbedtls
+        lwip
 )

@@ -994,6 +994,33 @@ CONFIG_VOICE_ACK_ECHO_GUARD_MS=60
 # end of Voice session
 
 #
+# Device control (VIKA -> home gateway)
+#
+# default:
+CONFIG_DEVICE_CONTROL_ENABLE=y
+# default:
+CONFIG_GW_ROUTE_SPEAKER_REQUEST=y
+# default:
+# CONFIG_GW_ROUTE_DIRECT_DRIVER is not set
+# default:
+CONFIG_GW_RESULT_WAIT=y
+# default:
+# CONFIG_GW_RESULT_PUBACK is not set
+# default:
+CONFIG_GW_MQTT_PORT=1883
+# default:
+CONFIG_DEVICE_CONTROL_CMD_TIMEOUT_MS=3000
+# default:
+CONFIG_DEVICE_CONTROL_LIST_TIMEOUT_MS=3000
+# default:
+CONFIG_DEVICE_CONTROL_MIN_FREE_KB=45
+# default:
+CONFIG_DEVICE_CONTROL_RESERVE_KB=16
+# default:
+CONFIG_DEVICE_CONTROL_MAX_LIST_KB=12
+# end of Device control (VIKA -> home gateway)
+
+#
 # ESP-NN
 #
 # default:
@@ -3642,7 +3669,7 @@ CONFIG_VIKA_V2_COOLDOWN_FRAMES=25
 # default:
 CONFIG_VIKA_V2_VAD_THRESHOLD_MICRO=3000
 # default:
-CONFIG_VIKA_V2_ARENA_KB=64
+CONFIG_VIKA_V2_ARENA_KB=48
 # end of ViKa KWS v2
 
 #
@@ -3669,6 +3696,33 @@ CONFIG_ESP_TFLITE_MICRO_USE_ESP_NN=y
 # default:
 # CONFIG_ESP_WS_CLIENT_SEPARATE_TX_LOCK is not set
 # end of ESP WebSocket client
+
+#
+# ESP-MQTT Configurations
+#
+# default:
+CONFIG_MQTT_PROTOCOL_311=y
+# default:
+# CONFIG_MQTT_PROTOCOL_5 is not set
+# default:
+CONFIG_MQTT_TRANSPORT_SSL=y
+# default:
+CONFIG_MQTT_TRANSPORT_WEBSOCKET=y
+# default:
+CONFIG_MQTT_TRANSPORT_WEBSOCKET_SECURE=y
+# default:
+# CONFIG_MQTT_MSG_ID_INCREMENTAL is not set
+# default:
+# CONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED is not set
+# default:
+# CONFIG_MQTT_REPORT_DELETED_MESSAGES is not set
+# default:
+# CONFIG_MQTT_USE_CUSTOM_CONFIG is not set
+# default:
+# CONFIG_MQTT_TASK_CORE_SELECTION_ENABLED is not set
+# default:
+# CONFIG_MQTT_CUSTOM_OUTBOX is not set
+# end of ESP-MQTT Configurations
 # end of Component config
 
 # default:

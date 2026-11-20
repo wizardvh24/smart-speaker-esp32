@@ -4,3 +4,6 @@ dependencies:
   # ESP-IDF 6.0 da bo component 'json' dung san; cJSON nay dung de parse
   # cac event JSON cua giao thuc ServerVika.
   espressif/cjson: "^1.7.19"
+  # ESP-IDF 6.0 cung da tach ESP-MQTT ra khoi IDF (migration guide, protocols).
+  # Dung lam MQTT client toi broker Mosquitto cua home gateway.
+  espressif/mqtt: "^1.0.0"
