@@ -48,6 +48,29 @@ static volatile bool s_trigger_from_wake = false;
 // KWS Queue handle — được đặt từ main qua voice_session_set_kws_queue()
 static QueueHandle_t s_kws_queue_handle = NULL;
 
+// Phiên hiện tại bị hủy (ngắt lời): mic_send_task thoát mà không gửi input_end.
+static volatile bool s_cancelled = false;
+
+// Yêu cầu reset trạng thái KWS. KWS giờ có thể chạy cả lúc đang thu (ngắt lời),
+// nên KHÔNG được gọi vika_v2_reset() từ task khác trong khi kws_task đang suy
+// luận (đua dữ liệu trên tensor). kws_task tự reset khi thấy cờ này.
+static volatile bool s_kws_reset_pending = false;
+
+#ifdef CONFIG_VOICE_BARGEIN_CANCEL_WAIT_MS
+#define BARGEIN_CANCEL_WAIT_MS CONFIG_VOICE_BARGEIN_CANCEL_WAIT_MS
+#else
+#define BARGEIN_CANCEL_WAIT_MS 800
+#endif
+
+bool voice_session_take_kws_reset(void)
+{
+    if (!s_kws_reset_pending) {
+        return false;
+    }
+    s_kws_reset_pending = false;
+    return true;
+}
+
 void voice_session_set_kws_queue(QueueHandle_t kws_queue)
 {
     s_kws_queue_handle = kws_queue;
@@ -130,6 +153,25 @@ static void mic_send_task(void *pvParameters)
 
     ESP_LOGI(TAG, "Mic WebSocket Send Task started (Drain Mode, Max Chunk %dB)", UPLINK_MAX_CHUNK);
 
+    /* Mở phiên NGAY TRONG task này (không ở luồng gọi), để khi ngắt lời câu đáp
+     * "Dạ" phát song song với việc chờ server kết thúc phiên cũ. Audio mic vẫn
+     * chảy vào RingBuffer (≈1 s) trong lúc chờ, nên pre-roll không mất. */
+    if (voice_backend_is_busy()) {
+        ESP_LOGI(TAG, "Chờ server kết thúc phiên cũ trước khi mở phiên mới...");
+        voice_backend_wait_idle(BARGEIN_CANCEL_WAIT_MS);
+    }
+    if (s_cancelled) {
+        goto session_cleanup;   /* bị hủy tiếp trong lúc chờ */
+    }
+    esp_err_t begin_err = voice_backend_begin_turn(s_wake_score, VOICE_PREROLL_SAMPLES);
+    if (begin_err != ESP_OK) {
+        ESP_LOGE(TAG, "Không mở được phiên với server: %s", esp_err_to_name(begin_err));
+        audio_dispatcher_stop_uplink();
+        is_capturing = false;
+        is_streaming = false;
+        goto session_cleanup;
+    }
+
     /* ServerVika cấm gửi PCM trước session_ready. Audio vẫn tiếp tục chảy vào
      * RingBuffer trong lúc chờ, nên pre-roll không bị lệch. */
     esp_err_t ready = voice_backend_wait_ready(SESSION_READY_TIMEOUT_MS);
@@ -204,8 +246,11 @@ static void mic_send_task(void *pvParameters)
         }
     }
 
-    /* Kết thúc đầu vào mic (ServerVika: input_end với final_seq/total_samples) */
-    voice_backend_end_turn(s_end_reason);
+    /* Kết thúc đầu vào mic (ServerVika: input_end với final_seq/total_samples).
+     * Phiên đã bị hủy (ngắt lời) thì không còn input_end. */
+    if (!s_cancelled) {
+        voice_backend_end_turn(s_end_reason);
+    }
 
     is_streaming = false;
 
@@ -225,8 +270,8 @@ session_cleanup:
         vRingbufferReset(mic_ringbuf);
     }
 
-    // Reset KWS state để tái bắt đầu lắng nghe wake word
-    vika_v2_reset();
+    // Reset KWS state để tái bắt đầu lắng nghe wake word (kws_task tự thực hiện)
+    s_kws_reset_pending = true;
     // Đăng ký lại KWS queue vào dispatcher để tiếp tục idle listening
     if (s_kws_queue_handle != NULL) {
         audio_dispatcher_register_kws_queue(s_kws_queue_handle);
@@ -262,22 +307,19 @@ esp_err_t voice_session_start_recording(uint32_t duration_sec)
         vRingbufferReset(mic_ringbuf);
     }
 
-    /* 2. Mở phiên với server TRƯỚC, để frame đầu tiên có session_id hợp lệ.
-     *    Pre-roll vẫn nằm nguyên trong bộ đệm vòng của dispatcher nên không mất. */
+    /* 2. session_start được gửi trong mic_send_task (xem đầu task), trước mọi
+     *    frame PCM. Pre-roll vẫn nằm trong RingBuffer nên không mất. */
     s_end_reason = VOICE_END_MANUAL;
-    esp_err_t begin_err = voice_backend_begin_turn(s_wake_score, VOICE_PREROLL_SAMPLES);
-    if (begin_err != ESP_OK) {
-        ESP_LOGE(TAG, "Không mở được phiên với server: %s", esp_err_to_name(begin_err));
-        return begin_err;
-    }
+    s_cancelled = false;
 
     /* 3. Bắt đầu luồng chuyển tiếp Single-Reader & Xả Pre-roll vào RingBuffer */
     is_capturing = true;
     is_streaming = true;
     audio_dispatcher_start_uplink(mic_ringbuf);
-    // Dừng feeding KWS queue trong suốt phiên uplink (Dispatcher đã handle bằng else-if
-    // nhưng unregister để không lãng phí stack KWS task và tránh race condition)
+#if !CONFIG_VOICE_BARGEIN_WHILE_LISTENING
+    // Không ngắt lời lúc đang thu: KWS nghỉ trong suốt phiên uplink.
     audio_dispatcher_unregister_kws_queue();
+#endif
 
     /* 4. Khởi động Send task chuyển tiếp mạng */
     BaseType_t ret = xTaskCreate(
@@ -314,8 +356,31 @@ esp_err_t voice_session_stop_streaming_reason(voice_end_reason_t reason)
     s_end_reason = reason;
     audio_dispatcher_stop_uplink();
     is_capturing = false;
-    vika_v2_reset();
+    s_kws_reset_pending = true;
     return ESP_OK;
+}
+
+/* Hủy phiên đang thu (ngắt lời): dừng uplink, bỏ phần chưa gửi, không input_end. */
+static void voice_session_cancel_streaming(void)
+{
+    s_cancelled = true;
+    audio_dispatcher_stop_uplink();
+    is_capturing = false;
+    is_streaming = false;
+}
+
+/* Chờ mic_send_task của phiên cũ thoát hẳn: phần dọn dẹp của nó reset
+ * RingBuffer mic - nếu chạy trễ sẽ xóa mất pre-roll của phiên mới. */
+static void wait_send_task_exit(uint32_t timeout_ms)
+{
+    const TickType_t t0 = xTaskGetTickCount();
+    while (send_task_handle != NULL &&
+           (xTaskGetTickCount() - t0) < pdMS_TO_TICKS(timeout_ms)) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    if (send_task_handle != NULL) {
+        ESP_LOGW(TAG, "mic_send_task cũ chưa thoát sau %u ms", (unsigned)timeout_ms);
+    }
 }
 
 esp_err_t voice_session_stop_streaming(void)
@@ -327,6 +392,42 @@ bool voice_session_is_streaming(void)
 {
     return is_streaming || is_capturing;
 }
+
+#if CONFIG_VOICE_BARGEIN_ENABLE
+/*
+ * Ngắt lời bằng wake word: người dùng nói "Vika ơi" khi đang có lượt (đang thu,
+ * chờ server hoặc đang phát) -> bỏ lượt cũ, mở lượt mới ngay.
+ *   1. Hủy phần thu đang dở (không input_end).
+ *   2. voice_backend_cancel(): dừng loa NGAY + gửi cancel; backend bỏ mọi sự
+ *      kiện / audio đến muộn của phiên cũ.
+ *   3. Chờ loa tắt hẳn và mic_send_task cũ thoát (nó reset RingBuffer mic).
+ *   4. Mở lượt mới như wake bình thường: câu đáp "Dạ..." phát ngay, còn
+ *      mic_send_task mới tự chờ session_end của phiên cũ rồi mới session_start.
+ */
+static void voice_session_barge_in(void)
+{
+    ESP_LOGI(TAG, "-> Action: BARGE-IN bằng wake word: hủy lượt cũ, mở lượt mới");
+
+    if (voice_session_is_streaming()) {
+        voice_session_cancel_streaming();
+    }
+    voice_backend_cancel("barge_in");
+
+    const TickType_t t0 = xTaskGetTickCount();
+    while (audio_output_is_active() && (xTaskGetTickCount() - t0) < pdMS_TO_TICKS(400)) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    wait_send_task_exit(600);
+
+#if CONFIG_VOICE_ACK_ENABLE
+    voice_session_start_with_ack(15);
+#else
+    audio_output_play_listen_beep();
+    vTaskDelay(pdMS_TO_TICKS(100));
+    voice_session_start_recording(15);
+#endif
+}
+#endif
 
 void voice_session_handle_user_trigger(void)
 {
@@ -340,6 +441,15 @@ void voice_session_handle_user_trigger(void)
     if (!from_wake) {
         s_wake_score = 0.0f;
     }
+
+#if CONFIG_VOICE_BARGEIN_ENABLE
+    // 0. Wake word trong lúc đang có lượt -> ưu tiên câu nói mới: hủy lượt cũ, mở lượt mới.
+    if (from_wake && (voice_backend_is_busy() || audio_output_is_active() ||
+                      voice_session_is_streaming())) {
+        voice_session_barge_in();
+        return;
+    }
+#endif
 
     // 1. Nếu loa đang phát (DOWNLINK ACTIVE) -> Dừng phát ngay (Barge-in / Stop Talking)!
     if (audio_output_is_active()) {
@@ -357,6 +467,14 @@ void voice_session_handle_user_trigger(void)
     if (voice_session_is_streaming()) {
         ESP_LOGI(TAG, "-> Action: Manual Stop! Finalizing mic recording to process STT.");
         voice_session_stop_streaming();
+        return;
+    }
+
+    // 2b. Đang chờ server xử lý (đã gửi input_end, chưa có câu trả lời): hủy lượt.
+    //     Trước đây rơi xuống nhánh 3 và mở phiên chồng lên phiên chưa kết thúc.
+    if (voice_backend_is_busy()) {
+        ESP_LOGI(TAG, "-> Action: Hủy lượt đang chờ server.");
+        voice_backend_cancel("user_cancel");
         return;
     }
 

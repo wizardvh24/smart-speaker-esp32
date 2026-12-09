@@ -33,13 +33,13 @@ menu "Voice backend"
     config VIKA_WS_BUFFER_SIZE
         int "WebSocket RX/TX buffer (byte)"
         depends on VOICE_BACKEND_VIKA
-        range 4096 16384
-        default 8192
+        range 2048 16384
+        default 4096
         help
-            Giao thuc cho phep message toi 8192 byte, nen buffer khong duoc
-            nho hon con so do neu muon nhan tron mot message trong mot event.
-            Backend van ghep lai duoc message bi phan manh, nhung de buffer
-            du lon thi re hon.
+            Thu vien cap phat 2 buffer co kich thuoc nay (RX + TX) suot doi ket
+            noi. Frame lon nhat that su ~2.8 KB (header JSON + 2560 B PCM); thu
+            vien tu chia/ghep message lon hon buffer. 8192 da lam SRAM xuong
+            4 KB trong luot thoai (WiFi gui cham, mat cau hoi) - giu 4096.
 
 endmenu
 
@@ -64,6 +64,78 @@ menu "Voice session"
             Sau khi cau dap da phat xong khoi loa, cho them chung nay de tieng
             vong trong phong tat han, tranh mic thu lai duoi am cua cau dap.
             Tang len neu server nhan duoc chu "em"/"da" o dau cau hoi.
+
+    config VOICE_BARGEIN_ENABLE
+        bool "Ngat loi bang wake word (\"Vika oi\" bat ky luc nao -> luot moi)"
+        default y
+        help
+            Noi "Vika oi" khi dang thu cau hoi, dang cho server hoac dang phat
+            cau tra loi: dung loa ngay, gui cancel cho phien cu, dap "Da..." va
+            mo luot moi. Tat thi wake word trong luc dang co luot bi bo qua
+            (rieng luc dang phat thi chi dung loa) nhu truoc.
+
+    config VOICE_BARGEIN_WHILE_LISTENING
+        bool "Nghe wake word ca khi dang thu cau hoi"
+        depends on VOICE_BARGEIN_ENABLE
+        default y
+        help
+            Mic van gui len server nhu cu, dong thoi dua vao KWS (bo qua 1 s dau
+            sau khi mo mic de "Vika oi" vua noi khong kich lai).
+
+    config VOICE_BARGEIN_SCORE_MILLI
+        int "Diem wake 1 khung du de ngat loi khi LOA DANG PHAT (x1000)"
+        depends on VOICE_BARGEIN_ENABLE
+        range 300 990
+        default 550
+        help
+            Khi loa dang phat, giong nguoi bi tieng loa che (khong AEC) nen diem
+            KWS hiem khi giu cao du so khung patience. Chi can MOT khung dat muc
+            nay, roi van phai qua cong nang luong (nguoi to hon tieng vong).
+            Giam neu kho ngat; tang neu loa tu ngat.
+
+    config VOICE_BARGEIN_ECHO_RATIO_X10
+        int "Tieng nguoi phai to hon tieng vong cua loa bao nhieu lan (x10)"
+        depends on VOICE_BARGEIN_ENABLE
+        range 10 100
+        default 15
+        help
+            Chong loa tu ngat chinh no khi cau tra loi co chu "Vika". Firmware
+            tu uoc luong muc tieng loa lot vao mic; wake trong luc loa phat chi
+            duoc nhan neu muc mic >= (gia tri nay / 10) x muc vong uoc luong.
+            Xem log "[BARGE-IN]" de chinh. Tang neu loa tu ngat, giam neu kho
+            ngat duoc bang giong noi.
+
+    config VOICE_BARGEIN_MIC_GAIN_X10
+        int "Gain mic khi LOA DANG PHAT (x10)"
+        depends on VOICE_BARGEIN_ENABLE
+        range 5 65
+        default 20
+        help
+            Mic dat gan loa: o gain thuong (6.5x) tieng loa lot vao cham bo gioi
+            han va bi cat dinh, lam meo ca giong nguoi -> KWS khong nhan ra. Khi
+            loa phat, ha gain xuong muc nay; KWS tu bu lai muc trong mien float
+            nen van thay tin hieu dung muc nhung khong bi cat dinh. Xem log
+            "het pha dang_phat: max_rms" - nen < 0.4. 65 = tat (giu nguyen gain).
+
+    config VOICE_BARGEIN_DUCK_PERCENT
+        int "Ha am luong loa con bao nhieu % khi nguoi noi chen vao"
+        depends on VOICE_BARGEIN_ENABLE
+        range 5 100
+        default 15
+        help
+            Khong co AEC, tieng loa lan at giong nguoi nen KWS kho nghe "Vika oi"
+            luc loa dang phat. Khi mic to hon tieng vong uoc luong (nguoi dang
+            noi) hoac KWS bat dau tang diem, loa nho xuong con muc nay trong 2 s
+            de lan goi tiep theo duoc nghe ro. 100 = tat tinh nang nay.
+
+    config VOICE_BARGEIN_CANCEL_WAIT_MS
+        int "Cho server ket thuc phien cu sau cancel (ms)"
+        depends on VOICE_BARGEIN_ENABLE
+        range 100 3000
+        default 800
+        help
+            Cho session_end(cancelled) truoc khi gui session_start moi. Het gio
+            thi van mo phien moi (log canh bao).
 
 endmenu
 
@@ -174,6 +246,15 @@ menu "Device control (VIKA -> home gateway)"
             Moi lan cap phat tam thoi (ban tin danh muc, listDevice...) chi lam
             neu sau do van con it nhat chung nay SRAM trong. Khong du thi bo ban
             tin do va log loi, thay vi lam WiFi / kenh thoai het bo nho.
+
+    config SCHEDULE_ENABLE
+        bool "Lap lich nhac viec / dieu khien theo gio (schedule_v1)"
+        depends on DEVICE_CONTROL_ENABLE
+        default y
+        help
+            Nhan lich tu server qua /v1/control, luu ben vao phan vung sched_nvs /
+            sched_audio va tu chay dung gio ke ca khi mat ket noi server. Dac ta:
+            document/schedule_protocol.md. Can partitions.csv co 2 phan vung do.
 
     config DEVICE_CONTROL_MAX_LIST_KB
         int "Kich thuoc toi da ban tin listDevice tu gateway (KB)"

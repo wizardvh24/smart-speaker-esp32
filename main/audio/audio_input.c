@@ -20,6 +20,10 @@ static bool is_running = false;
  */
 #define MIC_DIGITAL_GAIN_MULTIPLIER 6.5f
 
+/* Gain dang dung. Ha thap khi loa dang phat (tieng loa lot vao mic se cham bo
+ * gioi han va bi cat dinh, lam meo ca giong nguoi) - xem audio_input_set_gain(). */
+static volatile float s_mic_gain = MIC_DIGITAL_GAIN_MULTIPLIER;
+
 /*
  * Bộ lọc thông cao IIR 1st-order (High-Pass Filter, fc ≈ 80 Hz, fs = 16000 Hz).
  * Hệ số alpha = RC / (RC + dt) ≈ 0.9695f.
@@ -202,7 +206,7 @@ esp_err_t audio_input_read(int16_t *dest, size_t samples_count, size_t *samples_
         s_hpf_y_prev = y_out;
 
         /* Gain 3.2x và Soft Limiter */
-        int32_t amplified = (int32_t)(y_out * MIC_DIGITAL_GAIN_MULTIPLIER);
+        int32_t amplified = (int32_t)(y_out * s_mic_gain);
         dest[i] = mic_soft_limiter(amplified);
     }
 
@@ -249,4 +253,21 @@ esp_err_t audio_input_deinit(void)
     rx_chan = NULL;
     ESP_LOGI(TAG, "Audio input deinitialized");
     return ESP_OK;
+}
+
+void audio_input_set_gain(float gain)
+{
+    if (gain < 0.5f) gain = 0.5f;
+    if (gain > 16.0f) gain = 16.0f;
+    s_mic_gain = gain;
+}
+
+float audio_input_get_gain(void)
+{
+    return s_mic_gain;
+}
+
+float audio_input_default_gain(void)
+{
+    return MIC_DIGITAL_GAIN_MULTIPLIER;
 }

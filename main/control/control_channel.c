@@ -14,6 +14,13 @@
 #include "vika_credentials.h"
 #include "voice_session.h"
 #include "audio_output.h"
+#if CONFIG_SCHEDULE_ENABLE
+#include "scheduler.h"
+/* Lap lich chay trong control_task (HTTP tai cau nhac, NVS, giai ma ADPCM). */
+#define CTL_TASK_STACK 6144
+#else
+#define CTL_TASK_STACK 4096
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -127,6 +134,12 @@ static void write_catalogue_msg(jw_t *w, const char *type, const char *request_i
         jw_kv_str(w, "request_id", request_id, true);
     }
     jw_kv_int(w, "catalogue_version", (long)catalogue_version(), true);
+#if CONFIG_SCHEDULE_ENABLE
+    if (strcmp(type, "hub_hello") == 0) {
+        /* Khai bao profile lap lich (huong dan lap lich server muc 2.1) */
+        scheduler_write_hello(w);
+    }
+#endif
     jw_raw(w, "\"complete\":true,");
     *ndev = catalogue_write_devices(w, CTL_MAX_MESSAGE_BYTES - 2);
     jw_raw(w, "}");
@@ -378,6 +391,79 @@ static void send_ack(const char *command_id, const char *device_id)
     send_json(msg);
 }
 
+/* ============================================================ cho lap lich */
+
+bool control_channel_ready(void)
+{
+    return s_ready && s_ws_connected;
+}
+
+int control_channel_send(cJSON *msg)
+{
+    if (!control_channel_ready()) {
+        cJSON_Delete(msg);
+        return -1;
+    }
+    ctl_msg_add_ids(msg, s_conn_id, s_boot_id);
+    return send_json(msg);
+}
+
+const char *control_exec_scheduled_command(const cJSON *action, char *err, size_t err_cap)
+{
+    err[0] = 0;
+    const char *device_id = ctl_json_str(action, "device_id");
+    const cJSON *dm = cJSON_GetObjectItemCaseSensitive(action, "dataMessage");
+    const cJSON *data = cJSON_GetObjectItemCaseSensitive(
+        cJSON_GetObjectItemCaseSensitive(dm, "properties"), "data");
+    const char *trait = ctl_json_str(data, "traitName");
+
+    /* Cung kiem tra nhu lenh tuc thoi: dich con trong danh muc, dung dia chi, gia tri hop le */
+    const cat_entry_t *e = catalogue_find(device_id);
+    if (e == NULL ||
+        strcmp(ctl_json_str(data, "deviceID"), e->device_id) != 0 ||
+        strcasecmp(ctl_json_str(data, "deviceEUI"), e->eui) != 0 ||
+        !catalogue_child_matches(e, cJSON_GetObjectItemCaseSensitive(data, "child"))) {
+        strlcpy(err, "device_denied", err_cap);
+        return "failed";
+    }
+    char wire[20];
+    cJSON *state_val = NULL;
+    if (!validate_value(trait, e->traits, cJSON_GetObjectItemCaseSensitive(data, "value"),
+                        wire, sizeof(wire), &state_val)) {
+        strlcpy(err, "invalid_value", err_cap);
+        return "failed";
+    }
+    cJSON_Delete(state_val);
+
+    /* Dung khung lenh VIKA de dung lai gw_bridge_execute(): requestID moi moi lan chay */
+    char rid[CTL_UUID_LEN];
+    vika_uuid4(rid);
+    cJSON *cmd = cJSON_CreateObject();
+    cJSON_AddStringToObject(cmd, "command_id", rid);
+    cJSON_AddStringToObject(cmd, "requestID", rid);
+    cJSON_AddStringToObject(cmd, "typeMessage", "control");
+    cJSON_AddItemToObject(cmd, "dataMessage", cJSON_Duplicate(dm, true));
+
+    ESP_LOGI(TAG, "Lich: dieu khien %s %s=%s", device_id, trait, wire);
+    /* Hop dong lap lich: timeout 5 s moi command, het gio = unknown (khong tu retry) */
+    uint32_t tmo = CONFIG_DEVICE_CONTROL_CMD_TIMEOUT_MS;
+    if (tmo > 5000) tmo = 5000;
+    char gerr[48] = "";
+    const gw_exec_status_t st = gw_bridge_execute(cmd, e, trait, wire, tmo, gerr, sizeof(gerr));
+    cJSON_Delete(cmd);
+    switch (st) {
+    case GW_EXEC_CONFIRMED:
+    case GW_EXEC_DELIVERED:
+        return "succeeded";
+    case GW_EXEC_NO_CONFIRM:
+        strlcpy(err, "timeout", err_cap);
+        return "unknown";   /* da gui nhung khong ro hieu ung */
+    default:
+        strlcpy(err, gerr[0] ? gerr : "hardware_error", err_cap);
+        return "failed";
+    }
+}
+
 static void handle_command(const cJSON *cmd)
 {
     const char *command_id = ctl_json_str(cmd, "command_id");
@@ -596,6 +682,16 @@ static void handle_server_text(const char *buf, size_t len)
         ESP_LOGI(TAG, "<- hub_ready connection_id=%s heartbeat=%lus (dong ho %s)", s_conn_id,
                  (unsigned long)(s_hb_ms / 1000), ctl_time_now_ms() > 0 ? "da dong bo" : "CHUA dong bo");
         s_refresh_pending = true;   /* lay danh muc moi nhat tu gateway */
+#if CONFIG_SCHEDULE_ENABLE
+        scheduler_on_ready(j);
+#endif
+#if CONFIG_SCHEDULE_ENABLE
+    } else if (scheduler_owns(type)) {
+        if (s_ready) {
+            ESP_LOGI(TAG, "<- %s", type);
+            scheduler_handle_message(j, type);
+        }
+#endif
     } else if (strcmp(type, "command") == 0) {
         if (!s_ready) {
             ESP_LOGW(TAG, "command truoc hub_ready - bo qua");
@@ -799,6 +895,10 @@ static void control_task(void *arg)
 
         const int64_t now = esp_timer_get_time();
 
+#if CONFIG_SCHEDULE_ENABLE
+        scheduler_tick();
+#endif
+
         /* Theo doi SRAM: "min" la muc thap nhat tung cham tu luc boot - so quan
          * trong nhat de biet con du phong cho WiFi / luot thoai hay khong. */
         static int64_t s_last_mem_us;
@@ -883,6 +983,11 @@ esp_err_t control_channel_start(void)
     if (err != ESP_OK) {
         return err;
     }
+#if CONFIG_SCHEDULE_ENABLE
+    if (scheduler_init() != ESP_OK) {
+        ESP_LOGE(TAG, "Lap lich khong khoi dong duoc - cac chuc nang khac van chay");
+    }
+#endif
     vika_uuid4(s_boot_id);
     build_uri();
 
@@ -907,7 +1012,7 @@ esp_err_t control_channel_start(void)
     }
     esp_websocket_register_events(s_ws, WEBSOCKET_EVENT_ANY, ws_event_handler, NULL);
 
-    if (xTaskCreate(control_task, "vika_ctl", 4096, NULL, 3, NULL) != pdPASS) {
+    if (xTaskCreate(control_task, "vika_ctl", CTL_TASK_STACK, NULL, 3, NULL) != pdPASS) {
         return ESP_FAIL;
     }
 

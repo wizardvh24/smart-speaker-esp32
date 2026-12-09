@@ -46,6 +46,14 @@ static volatile bool s_chime_playing = false;
 /* Dat boi audio_output_stop() de ngat clip audio_output_play_pcm() giua chung
  * (vd nguoi dung bam nut trong luc dang noi "Co em"). */
 static volatile bool s_pcm_abort = false;
+/* audio_output_abort(): player task xa sach ring buffer roi tat ngay (khong phat not). */
+static volatile bool s_abort_requested = false;
+/* Muc tieng loa vua phat (RMS 0..1 sau volume), trung binh dong ~300 ms. Dung de
+ * uoc luong tieng vong lot vao mic khi nhan wake word luc loa dang phat. */
+static volatile float s_play_rms_ema = 0.0f;
+/* He so ha am luong khi nguoi noi chen vao (ducking), 1.0 = binh thuong. Tach
+ * rieng khoi s_volume de khong dung toi muc am luong nguoi dung chinh bang nut. */
+static volatile float s_duck_gain = 1.0f;
 
 /* Bộ đệm nhân bản Mono -> Stereo (Left + Right) cho MAX98357A (320 mẫu mono -> 640 mẫu stereo = 1280 bytes) */
 static int16_t s_stereo_frame[AUDIO_SAMPLES_PER_FRAME * 2];
@@ -111,8 +119,25 @@ static void audio_player_task(void *pvParameters)
 
     while (1) {
         if (!s_stats.is_active) {
+            s_abort_requested = false;
+            s_play_rms_ema = 0.0f;
+            s_duck_gain = 1.0f;   /* ducking chi trong mot lan phat */
             vTaskDelay(pdMS_TO_TICKS(15));
             continue;
+        }
+
+        /* 0. Ngat loi: bo het audio con trong ring buffer (chi task nay doc ring
+         *    buffer nen xa o day la an toan), roi di thang toi nhanh ket thuc. */
+        if (s_abort_requested) {
+            size_t n = 0;
+            void *it;
+            while ((it = xRingbufferReceiveUpTo(s_ringbuf, &n, 0, AUDIO_RINGBUF_SIZE)) != NULL) {
+                vRingbufferReturnItem(s_ringbuf, it);
+            }
+            s_abort_requested = false;
+            s_stream_ended = true;
+            s_prebuffer_ready = true;   /* khong cho pre-buffer nua */
+            ESP_LOGI(TAG, "Playback ABORTED (barge-in) - jitter buffer flushed");
         }
 
         /* 1. Giai đoạn Pre-buffering: tích lũy đủ 200ms âm thanh trong Ring Buffer trước khi mở I2S */
@@ -161,10 +186,13 @@ static void audio_player_task(void *pvParameters)
             s_stats.sum_rms += frame_rms;
             s_periodic_frames++;
             s_periodic_rms_sum += frame_rms;
+            /* alpha 0.07 voi frame 20 ms ~ hang so thoi gian 300 ms */
+            const float gain = s_volume * s_duck_gain;
+            s_play_rms_ema += 0.07f * ((float)(frame_rms / 32768.0) * gain - s_play_rms_ema);
 
             /* Nhân bản Mono -> Stereo, áp dụng Volume 38% và qua bộ Soft Limiter chống rè */
             for (size_t i = 0; i < num_samples; i++) {
-                int32_t scaled = (int32_t)(samples[i] * s_volume);
+                int32_t scaled = (int32_t)(samples[i] * gain);
                 int16_t sample16 = apply_soft_limiter(scaled);
 
                 s_stereo_frame[i * 2]     = sample16;
@@ -364,6 +392,8 @@ esp_err_t audio_output_start(uint32_t expected_bytes)
     s_stats.dropped_bytes = 0;
     s_stats.sum_rms = 0.0;
     s_stats.last_rms = 0.0;
+    s_abort_requested = false;   /* abort cua luot truoc khong duoc cat luot moi */
+    s_play_rms_ema = 0.0f;
     s_stats.is_active = true;
 
     s_stream_ended = false;
@@ -395,7 +425,7 @@ esp_err_t audio_output_start(uint32_t expected_bytes)
 
 esp_err_t audio_output_write(const void *data, size_t len)
 {
-    if (!s_stats.is_active || s_ringbuf == NULL) {
+    if (!s_stats.is_active || s_ringbuf == NULL || s_abort_requested) {
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -428,6 +458,36 @@ esp_err_t audio_output_stop(void)
     s_stream_ended = true;
     ESP_LOGI(TAG, "Audio stream ended marked. Draining remaining jitter buffer to speaker...");
     return ESP_OK;
+}
+
+esp_err_t audio_output_abort(void)
+{
+    if (s_chime_playing) {
+        s_pcm_abort = true;   /* ngat cau dap / chime dang phat */
+    }
+    if (!s_stats.is_active) {
+        return ESP_OK;
+    }
+    /* Player task tu xa ring buffer va tat I2S (chi con ~160 ms trong DMA). */
+    s_abort_requested = true;
+    return ESP_OK;
+}
+
+float audio_output_recent_rms(void)
+{
+    return s_stats.is_active ? s_play_rms_ema : 0.0f;
+}
+
+void audio_output_duck(float gain)
+{
+    if (gain < 0.0f) gain = 0.0f;
+    if (gain > 1.0f) gain = 1.0f;
+    s_duck_gain = gain;
+}
+
+bool audio_output_is_ducked(void)
+{
+    return s_duck_gain < 0.999f;
 }
 
 esp_err_t audio_output_play_test_tone(float freq_hz, uint32_t duration_ms)
@@ -544,31 +604,40 @@ esp_err_t audio_output_deinit(void)
     return ESP_OK;
 }
 
-esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples)
+/*
+ * Phat PCM chan truc tiep ra I2S (khong qua ring buffer cua server), chia 3
+ * buoc de phat duoc ca clip dai giai ma dan (cau nhac lich tu flash).
+ * audio_output_abort() / wake word ngat duoc giua chung (s_pcm_abort).
+ */
+static bool s_pcm_enabled_here;
+
+esp_err_t audio_output_pcm_stream_begin(void)
 {
-    if (pcm == NULL || num_samples == 0) {
-        return ESP_ERR_INVALID_ARG;
-    }
     if (tx_chan == NULL) {
         audio_output_init();
     }
-    if (s_stats.is_active) {
-        /* Dang phat audio cua server - khong tron clip vao giua. */
+    if (s_stats.is_active || s_chime_playing) {
+        /* Dang phat audio cua server / clip khac - khong tron vao giua. */
         return ESP_ERR_INVALID_STATE;
     }
-
     s_chime_playing = true;   /* audio_output_is_active() bao ban trong luc phat */
-
-    const bool enabled_here = !s_i2s_enabled;
-    if (enabled_here) {
+    s_pcm_enabled_here = !s_i2s_enabled;
+    if (s_pcm_enabled_here) {
         i2s_channel_enable(tx_chan);
         s_i2s_enabled = true;
     }
-
     s_pcm_abort = false;
+    return ESP_OK;
+}
+
+esp_err_t audio_output_pcm_stream_write(const int16_t *pcm, size_t num_samples)
+{
     int16_t stereo[AUDIO_SAMPLES_PER_FRAME * 2];
     size_t done = 0;
-    while (done < num_samples && !s_pcm_abort) {
+    while (done < num_samples) {
+        if (s_pcm_abort) {
+            return ESP_ERR_INVALID_STATE;
+        }
         size_t n = num_samples - done;
         if (n > AUDIO_SAMPLES_PER_FRAME) {
             n = AUDIO_SAMPLES_PER_FRAME;
@@ -583,18 +652,23 @@ esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples)
         i2s_channel_write(tx_chan, stereo, n * 2 * sizeof(int16_t), &written, pdMS_TO_TICKS(500));
         done += n;
     }
+    return s_pcm_abort ? ESP_ERR_INVALID_STATE : ESP_OK;
+}
 
+esp_err_t audio_output_pcm_stream_end(void)
+{
     /* i2s_channel_write tra ve khi du lieu vao DMA, chua phai khi da ra loa.
      * DMA giu toi da AUDIO_OUTPUT_TX_DMA_DESC khung (8 x 20 ms = 160 ms). Day du
      * so khung im lang do qua de chac chan mau cuoi cua clip da phat xong truoc
      * khi ham tra ve - caller dua vao dieu nay de mo lai mic ma khong thu tieng vong. */
+    int16_t stereo[AUDIO_SAMPLES_PER_FRAME * 2];
     memset(stereo, 0, sizeof(stereo));
     for (int i = 0; i < AUDIO_OUTPUT_TX_DMA_DESC; i++) {
         size_t written = 0;
         i2s_channel_write(tx_chan, stereo, sizeof(stereo), &written, pdMS_TO_TICKS(100));
     }
 
-    if (enabled_here && !s_stats.is_active) {
+    if (s_pcm_enabled_here && !s_stats.is_active) {
         i2s_channel_disable(tx_chan);
         s_i2s_enabled = false;
     }
@@ -603,6 +677,19 @@ esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples)
     s_pcm_abort = false;
     s_chime_playing = false;
     return aborted ? ESP_ERR_INVALID_STATE : ESP_OK;
+}
+
+esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples)
+{
+    if (pcm == NULL || num_samples == 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    esp_err_t err = audio_output_pcm_stream_begin();
+    if (err != ESP_OK) {
+        return err;
+    }
+    audio_output_pcm_stream_write(pcm, num_samples);
+    return audio_output_pcm_stream_end();
 }
 
 bool audio_output_is_active(void)

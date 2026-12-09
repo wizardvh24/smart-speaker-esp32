@@ -30,11 +30,25 @@ void vika_frontend_reset(vika_frontend_t *fe) {
     memset(fe->history, 0, sizeof(fe->history));
 }
 
+/*
+ * He so dua mau int16 ve [-1,1]. Mac dinh 1/32768. Khi mic bi ha gain (loa dang
+ * phat) thi nhan bu lai trong mien float: KWS thay dung muc nhu binh thuong ma
+ * khong bi cat dinh (float khong co tran 32767).
+ */
+static float s_in_scale = 1.0f / 32768.0f;
+
+void vika_frontend_set_input_gain(float gain)
+{
+    if (gain < 0.1f) gain = 0.1f;
+    if (gain > 16.0f) gain = 16.0f;
+    s_in_scale = gain / 32768.0f;
+}
+
 float vika_frontend_calculate_rms(const int16_t hop320[VIKA_HOP_SAMPLES]) {
     if (hop320 == NULL) return 0.0f;
     double sum_sq = 0.0;
     for (int i = 0; i < VIKA_HOP_SAMPLES; i++) {
-        double v = (double)hop320[i] / 32768.0;
+        double v = (double)hop320[i] * (double)s_in_scale;
         sum_sq += v * v;
     }
     return (float)sqrt(sum_sq / (double)VIKA_HOP_SAMPLES);
@@ -92,7 +106,7 @@ void vika_frontend_process_hop(vika_frontend_t *fe, const int16_t hop320[VIKA_HO
         fe->windowed[i] = fe->history[i] * g_vika_hann_window[i];
     }
     for (int i = 0; i < VIKA_HOP_SAMPLES; i++) {
-        float s = (float)hop320[i] / 32768.0f;
+        float s = (float)hop320[i] * s_in_scale;
         fe->windowed[VIKA_HISTORY_SAMPLES + i] = s * g_vika_hann_window[VIKA_HISTORY_SAMPLES + i];
     }
     // Zero-pad từ 480 đến 512
@@ -102,7 +116,7 @@ void vika_frontend_process_hop(vika_frontend_t *fe, const int16_t hop320[VIKA_HO
 
     // Cập nhật history với 160 mẫu cuối của hop320 mới
     for (int i = 0; i < VIKA_HISTORY_SAMPLES; i++) {
-        fe->history[i] = (float)hop320[VIKA_HOP_SAMPLES - VIKA_HISTORY_SAMPLES + i] / 32768.0f;
+        fe->history[i] = (float)hop320[VIKA_HOP_SAMPLES - VIKA_HISTORY_SAMPLES + i] * s_in_scale;
     }
 
     // 2. Tính 512-point FFT

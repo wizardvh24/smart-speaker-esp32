@@ -42,6 +42,12 @@ void vika_frontend_reset(vika_frontend_t *fe);
 float vika_frontend_calculate_rms(const int16_t hop320[VIKA_HOP_SAMPLES]);
 
 /**
+ * @brief Hệ số bù mức đầu vào (mặc định 1.0). Mic bị hạ gain k lần thì đặt k để
+ *        KWS (log-mel không chuẩn hoá) vẫn thấy đúng mức như bình thường.
+ */
+void vika_frontend_set_input_gain(float gain);
+
+/**
  * @brief Xử lý một hop 320 mẫu (20ms) thành 40 giá trị Mel INT8 đã lượng tử hóa (scale 0.125, zp 0).
  * 
  * @param fe Con trỏ struct frontend.

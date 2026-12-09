@@ -44,6 +44,7 @@ typedef enum {
     ST_STREAMING,
     ST_WAIT_RESPONSE,
     ST_PLAYING,
+    ST_CANCELLING,     /* da gui cancel, cho session_end; bo moi su kien khac cua phien */
 } vika_state_t;
 
 typedef enum {
@@ -64,11 +65,13 @@ typedef struct {
     char           status[24];
     uint32_t       total_samples;
     uint32_t       played_bytes;
+    uint32_t       notice_samples;
     bool           fatal;
 } vika_ev_t;
 
 #define READY_BIT   BIT0
 #define FAIL_BIT    BIT1
+#define IDLE_BIT    BIT2   /* khong co phien nao (sau session_end / loi / mat ket noi) */
 
 static esp_websocket_client_handle_t s_client   = NULL;
 static QueueHandle_t                 s_ev_queue = NULL;
@@ -78,8 +81,11 @@ static TaskHandle_t                  s_task     = NULL;
 static volatile bool         s_connected = false;
 static volatile vika_state_t s_state     = ST_IDLE;
 
-/* Phien hien tai */
+/* Phien hien tai. s_session_id duoc doc trong task WebSocket (loc su kien /
+ * frame den muon cua phien da huy) va ghi o begin_turn -> bao ve bang spinlock. */
+static portMUX_TYPE s_sid_mux = portMUX_INITIALIZER_UNLOCKED;
 static char     s_session_id[VIKA_UUID_LEN];
+static uint32_t s_notice_samples;    /* so mau cau bao cho o dau stream 2 */
 static char     s_response_id[VIKA_UUID_LEN];
 static uint32_t s_tx_seq;            /* seq frame ke tiep cua stream 1 */
 static uint32_t s_tx_samples;        /* tong mau da gui len */
@@ -95,7 +101,12 @@ static uint32_t s_rx_next_seq;       /* seq ke tiep mong doi cua stream 2 */
  */
 static uint8_t *s_tx_frame = NULL;   /* dong frame gui len: header JSON + PCM */
 static uint8_t *s_rx_buf   = NULL;   /* ghep lai message WebSocket bi phan manh */
-#define VIKA_BUF_BYTES VIKA_MAX_MESSAGE_BYTES
+/* Do lon buffer that su can - KHONG phai tran 8192 cua giao thuc: SRAM khong du
+ * (thieu RAM trong luot thoai lam WiFi gui cham, mat ca giay cau hoi).
+ *   TX: frame mic lon nhat = header JSON (~150 B) + 2560 B PCM ~ 2.8 KB
+ *   RX: frame stream 2 ~ 2.8 KB; su kien JSON vai tram byte. Lon hon thi bo + log. */
+#define VIKA_TX_FRAME_BYTES 3072
+#define VIKA_RX_BUF_BYTES   4096
 static size_t  s_rx_len;
 static int     s_rx_opcode;
 
@@ -224,6 +235,14 @@ static void post_event(const vika_ev_t *ev)
     }
 }
 
+static bool is_current_session(const char *sid)
+{
+    portENTER_CRITICAL(&s_sid_mux);
+    const bool same = (strncmp(sid, s_session_id, VIKA_UUID_LEN) == 0);
+    portEXIT_CRITICAL(&s_sid_mux);
+    return same;
+}
+
 static void handle_text_message(const char *data, size_t len)
 {
     cJSON *root = cJSON_ParseWithLength(data, len);
@@ -241,6 +260,15 @@ static void handle_text_message(const char *data, size_t len)
     vika_ev_t ev;
     memset(&ev, 0, sizeof(ev));
     const char *t = type->valuestring;
+
+    /* Su kien den muon cua phien da huy KHONG duoc dieu khien phien moi
+     * (protocol.html: "Callback den muon cua luot da huy..."). */
+    const cJSON *sid = cJSON_GetObjectItemCaseSensitive(root, "session_id");
+    if (cJSON_IsString(sid) && sid->valuestring && !is_current_session(sid->valuestring)) {
+        ESP_LOGW(TAG, "Bo qua '%s' cua session cu %.8s", t, sid->valuestring);
+        cJSON_Delete(root);
+        return;
+    }
 
     if (strcmp(t, "session_ready") == 0) {
         ESP_LOGI(TAG, "<- session_ready");
@@ -267,6 +295,7 @@ static void handle_text_message(const char *data, size_t len)
                  ev.response_id,
                  (cJSON_IsString(ck) && ck->valuestring) ? ck->valuestring : "reply",
                  cJSON_IsNumber(ns) ? (unsigned)ns->valuedouble : 0u);
+        ev.notice_samples = cJSON_IsNumber(ns) ? (uint32_t)ns->valuedouble : 0u;
         ev.type = EV_RESPONSE_START;
         post_event(&ev);
 
@@ -324,6 +353,15 @@ static void handle_binary_message(const uint8_t *data, size_t len)
     }
     if (hdr.stream_id != VIKA_STREAM_OUTPUT) {
         ESP_LOGW(TAG, "Frame stream_id=%u khong phai stream ra", (unsigned)hdr.stream_id);
+        return;
+    }
+    /* Audio cua phien da huy (server chua kip dung) hoac khi khong co phien: bo. */
+    if (s_state == ST_CANCELLING || s_state == ST_IDLE || !is_current_session(hdr.session_id)) {
+        static uint32_t s_dropped_frames;
+        if ((s_dropped_frames++ % 50) == 0) {
+            ESP_LOGW(TAG, "Bo frame audio cua session cu/da huy (%lu frame)",
+                     (unsigned long)s_dropped_frames);
+        }
         return;
     }
     if (hdr.seq != s_rx_next_seq) {
@@ -384,9 +422,9 @@ static void ws_event_handler(void *arg, esp_event_base_t base, int32_t event_id,
                 s_rx_opcode = d->op_code;
             }
         }
-        if (s_rx_len + d->data_len > VIKA_BUF_BYTES) {
+        if (s_rx_len + d->data_len > VIKA_RX_BUF_BYTES) {
             ESP_LOGE(TAG, "Message %u byte vuot tran %u - bo qua",
-                     (unsigned)(s_rx_len + d->data_len), (unsigned)VIKA_BUF_BYTES);
+                     (unsigned)(s_rx_len + d->data_len), (unsigned)VIKA_RX_BUF_BYTES);
             s_rx_len = 0;
             break;
         }
@@ -453,10 +491,40 @@ static void playback_done_cb(uint32_t played_bytes, void *ctx)
 
 /* ------------------------------------------------------ task state machine */
 
+/* Do SRAM thap nhat TRONG moi luot (tu session_start toi luc phien ket thuc):
+ * so do quyet dinh con du cho WiFi/TCP hay khong - do luc ranh thi khong thay. */
+static bool s_mem_monitoring;
+
+static void turn_mem_monitor_start(void)
+{
+    if (!s_mem_monitoring && heap_caps_monitor_local_minimum_free_size_start() == ESP_OK) {
+        s_mem_monitoring = true;
+    }
+}
+
+static void turn_mem_monitor_stop(void)
+{
+    if (!s_mem_monitoring) {
+        return;
+    }
+    const size_t min_free = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL);
+    heap_caps_monitor_local_minimum_free_size_stop();
+    s_mem_monitoring = false;
+    if (min_free < 12 * 1024) {
+        ESP_LOGW(TAG, "SRAM thap nhat trong luot: %u KB - QUA THAP (WiFi co the gui cham)",
+                 (unsigned)(min_free / 1024));
+    } else {
+        ESP_LOGI(TAG, "SRAM thap nhat trong luot: %u KB", (unsigned)(min_free / 1024));
+    }
+}
+
 static void finish_turn(void)
 {
+    turn_mem_monitor_stop();
     s_state = ST_IDLE;
     s_response_id[0] = 0;
+    s_notice_samples = 0;
+    xEventGroupSetBits(s_ready_eg, IDLE_BIT);
 }
 
 static void vika_session_task(void *arg)
@@ -466,6 +534,14 @@ static void vika_session_task(void *arg)
 
     while (1) {
         if (xQueueReceive(s_ev_queue, &ev, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+
+        /* Dang huy: chi cho session_end / loi / mat ket noi ket thuc phien. Khong
+         * mo loa cho response_start muon, khong gui playback_complete. */
+        if (s_state == ST_CANCELLING && ev.type != EV_SESSION_END &&
+            ev.type != EV_ERROR && ev.type != EV_DISCONNECTED) {
+            ESP_LOGD(TAG, "Dang huy - bo su kien %d", (int)ev.type);
             continue;
         }
 
@@ -496,6 +572,7 @@ static void vika_session_task(void *arg)
 
         case EV_RESPONSE_START:
             strlcpy(s_response_id, ev.response_id, sizeof(s_response_id));
+            s_notice_samples = ev.notice_samples;
             s_rx_samples  = 0;
             s_rx_next_seq = 0;
             s_rx_expected = 0;
@@ -535,7 +612,7 @@ static void vika_session_task(void *arg)
         }
 
         case EV_ERROR:
-            if (ev.fatal) {
+            if (ev.fatal || s_state == ST_CANCELLING) {
                 ESP_LOGE(TAG, "Loi fatal - ket thuc luot");
                 audio_output_stop();
                 finish_turn();
@@ -579,11 +656,11 @@ esp_err_t voice_backend_init(void)
         ESP_LOGE(TAG, "==================================================");
     }
 
-    s_tx_frame = heap_caps_malloc(VIKA_BUF_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    s_rx_buf   = heap_caps_malloc(VIKA_BUF_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    s_tx_frame = heap_caps_malloc(VIKA_TX_FRAME_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    s_rx_buf   = heap_caps_malloc(VIKA_RX_BUF_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     if (s_tx_frame == NULL || s_rx_buf == NULL) {
-        ESP_LOGE(TAG, "Khong cap phat duoc 2 x %d byte buffer (free=%u)",
-                 VIKA_BUF_BYTES,
+        ESP_LOGE(TAG, "Khong cap phat duoc buffer TX %d + RX %d byte (free=%u)",
+                 VIKA_TX_FRAME_BYTES, VIKA_RX_BUF_BYTES,
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
         free(s_tx_frame);
         free(s_rx_buf);
@@ -597,6 +674,7 @@ esp_err_t voice_backend_init(void)
         ESP_LOGE(TAG, "Khong cap phat duoc queue/event group");
         return ESP_ERR_NO_MEM;
     }
+    xEventGroupSetBits(s_ready_eg, IDLE_BIT);
 
     /* Phai la static: esp_websocket_client giu con tro nay toi luc handshake. */
     static char auth_header[320];
@@ -649,13 +727,24 @@ esp_err_t voice_backend_begin_turn(float wake_score, uint32_t pre_roll_samples)
     if (!s_connected) {
         return ESP_ERR_INVALID_STATE;
     }
+    if (s_state != ST_IDLE) {
+        /* Khong mo phien chong len phien chua ket thuc (server se tu choi). Ben
+         * goi phai cancel + voice_backend_wait_idle() truoc. */
+        ESP_LOGE(TAG, "begin_turn khi phien cu chua ket thuc (state=%d)", (int)s_state);
+        return ESP_ERR_INVALID_STATE;
+    }
     if (pre_roll_samples > VIKA_MAX_PREROLL_SAMPLES) {
         ESP_LOGW(TAG, "pre_roll %u vuot tran %d - cat bot",
                  (unsigned)pre_roll_samples, VIKA_MAX_PREROLL_SAMPLES);
         pre_roll_samples = VIKA_MAX_PREROLL_SAMPLES;
     }
 
-    vika_uuid4(s_session_id);
+    char sid[VIKA_UUID_LEN];
+    vika_uuid4(sid);
+    portENTER_CRITICAL(&s_sid_mux);
+    memcpy(s_session_id, sid, sizeof(s_session_id));
+    portEXIT_CRITICAL(&s_sid_mux);
+    s_notice_samples = 0;
     s_tx_seq      = 0;
     s_tx_samples  = 0;
     s_rx_samples  = 0;
@@ -663,14 +752,15 @@ esp_err_t voice_backend_begin_turn(float wake_score, uint32_t pre_roll_samples)
     s_rx_expected = 0;
     s_state       = ST_WAIT_READY;
 
-    xEventGroupClearBits(s_ready_eg, READY_BIT | FAIL_BIT);
+    xEventGroupClearBits(s_ready_eg, READY_BIT | FAIL_BIT | IDLE_BIT);
+    turn_mem_monitor_start();
 
     ESP_LOGI(TAG, "-> session_start (session_id=%s, wake_score=%.3f, pre_roll=%u)",
              s_session_id, (double)wake_score, (unsigned)pre_roll_samples);
 
     esp_err_t err = send_session_start(wake_score, pre_roll_samples);
     if (err != ESP_OK) {
-        s_state = ST_IDLE;
+        finish_turn();
     }
     return err;
 }
@@ -688,7 +778,7 @@ esp_err_t voice_backend_wait_ready(uint32_t timeout_ms)
     }
     ESP_LOGE(TAG, "Qua %u ms van chua co session_ready", (unsigned)timeout_ms);
     send_cancel("ready_timeout");
-    s_state = ST_IDLE;
+    finish_turn();
     return ESP_ERR_TIMEOUT;
 }
 
@@ -696,6 +786,9 @@ int voice_backend_send_audio(const uint8_t *pcm, size_t len)
 {
     if (!s_connected || s_client == NULL || s_tx_frame == NULL) {
         return -1;
+    }
+    if (s_state != ST_STREAMING) {
+        return -1;   /* phien da huy / chua ready: khong gui PCM */
     }
     if (len == 0 || (len & 1U) != 0) {
         ESP_LOGW(TAG, "Bo qua chunk %u byte (phai la so chan)", (unsigned)len);
@@ -714,7 +807,7 @@ int voice_backend_send_audio(const uint8_t *pcm, size_t len)
         return -1;
     }
 
-    int frame_len = vika_pack_audio_frame(s_tx_frame, VIKA_BUF_BYTES,
+    int frame_len = vika_pack_audio_frame(s_tx_frame, VIKA_TX_FRAME_BYTES,
                                           s_session_id, VIKA_STREAM_INPUT,
                                           s_tx_seq, s_tx_samples, pcm, len);
     if (frame_len <= 0) {
@@ -735,6 +828,9 @@ int voice_backend_send_audio(const uint8_t *pcm, size_t len)
 
 esp_err_t voice_backend_end_turn(voice_end_reason_t reason)
 {
+    if (s_state == ST_CANCELLING || s_state == ST_IDLE) {
+        return ESP_OK;   /* phien da huy / da ket thuc: khong con input_end */
+    }
     if (s_state == ST_STREAMING) {
         s_state = ST_WAIT_RESPONSE;
     }
@@ -743,12 +839,62 @@ esp_err_t voice_backend_end_turn(voice_end_reason_t reason)
 
 esp_err_t voice_backend_cancel(const char *reason)
 {
+    /* Dung loa ngay ca khi khong co phien (vd dang phat cau dap / chime). */
+    audio_output_abort();
+    if (s_state == ST_IDLE || s_state == ST_CANCELLING) {
+        return ESP_OK;
+    }
+    s_state = ST_CANCELLING;
+    /* Ai dang cho session_ready (mic_send_task) thoat ngay. */
+    xEventGroupSetBits(s_ready_eg, FAIL_BIT);
+    esp_err_t err = send_cancel(reason);
+    if (err != ESP_OK) {
+        /* Khong gui duoc (mat mang): khong co session_end nao de cho. */
+        finish_turn();
+    }
+    return err;
+}
+
+bool voice_backend_is_busy(void)
+{
+    return s_state != ST_IDLE;
+}
+
+esp_err_t voice_backend_wait_idle(uint32_t timeout_ms)
+{
     if (s_state == ST_IDLE) {
         return ESP_OK;
     }
-    esp_err_t err = send_cancel(reason);
-    audio_output_stop();
-    return err;
+    const EventBits_t b = xEventGroupWaitBits(s_ready_eg, IDLE_BIT, pdFALSE, pdFALSE,
+                                              pdMS_TO_TICKS(timeout_ms));
+    if (b & IDLE_BIT) {
+        return ESP_OK;
+    }
+    ESP_LOGW(TAG, "Qua %u ms chua co session_end cho phien cu - coi nhu da ket thuc",
+             (unsigned)timeout_ms);
+    finish_turn();
+    return ESP_ERR_TIMEOUT;
+}
+
+bool voice_backend_suppress_wake(void)
+{
+    /* Chu "Vika" la TU DAU TIEN cua cau bao cho ("Vika dang tim kiem..."): chi
+     * chan 1,2 s dau cua cau bao (theo so mau DA PHAT, khong theo dong ho - server
+     * co the day audio cham hon thoi gian thuc). Phan con lai do cong nang luong
+     * mic/loa trong kws_task bao ve. */
+    if (s_state != ST_PLAYING || s_notice_samples == 0) {
+        return false;
+    }
+    const uint32_t guard = (s_notice_samples < 19200u) ? s_notice_samples : 19200u;
+    audio_output_stats_t st;
+    audio_output_get_stats(&st);
+    const uint32_t played = st.total_bytes / 2u;
+    if (played < guard) {
+        ESP_LOGI(TAG, "Wake trong doan dau cau bao cho (da phat %u/%u mau)",
+                 (unsigned)played, (unsigned)guard);
+        return true;
+    }
+    return false;
 }
 
 const char *voice_backend_name(void)

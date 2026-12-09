@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
+#include "sdkconfig.h"
 #include <string.h>
 
 static const char *TAG = "DISPATCHER";
@@ -28,6 +29,9 @@ static volatile bool s_uplink_active = false;
 static volatile bool s_uplink_muted = false;
 static RingbufHandle_t s_uplink_ringbuf = NULL;
 static QueueHandle_t s_kws_queue = NULL;
+// So khung live (khong mute) da gui uplink trong phien hien tai.
+static uint32_t s_live_frames = 0;
+#define BARGEIN_LISTEN_SKIP_FRAMES 50   // 1 s
 
 // Thống kê hoạt động
 static audio_dispatcher_stats_t s_stats;
@@ -48,6 +52,22 @@ static void audio_dispatcher_reader_task(void *pvParameters)
     ESP_LOGI(TAG, "Audio Dispatcher Reader Task started (Priority 6, Single-Reader Mode)");
 
     while (s_is_running) {
+#if CONFIG_VOICE_BARGEIN_ENABLE
+        // Loa dang phat (va khong gui uplink): ha gain mic de tieng loa lot vao
+        // khong cham bo gioi han / cat dinh - cat dinh lam meo ca giong nguoi goi
+        // "Vika oi". KWS tu bu lai muc trong mien float (vika_v2_set_input_gain).
+        // Dang gui uplink thi luon giu gain chuan cho server.
+        {
+            const float want = (audio_output_is_active() && !s_uplink_active)
+                               ? (CONFIG_VOICE_BARGEIN_MIC_GAIN_X10 / 10.0f)
+                               : audio_input_default_gain();
+            if (want != audio_input_get_gain()) {
+                ESP_LOGI(TAG, "[MIC] gain %.1fx -> %.1fx%s", audio_input_get_gain(), want,
+                         want < audio_input_default_gain() ? " (loa dang phat)" : "");
+                audio_input_set_gain(want);
+            }
+        }
+#endif
         esp_err_t ret = audio_input_read(
             frame,
             AUDIO_DISPATCHER_FRAME_SAMPLES,
@@ -92,6 +112,14 @@ static void audio_dispatcher_reader_task(void *pvParameters)
                              (unsigned long)s_stats.uplink_dropped_frames);
                 }
             }
+#if CONFIG_VOICE_BARGEIN_WHILE_LISTENING
+            // Ngat loi luc dang thu cau hoi: khung van di uplink, dong thoi sang
+            // KWS. Bo 1 s dau sau khi mo mic de "Vika oi" vua noi (con trong
+            // trang thai mang KWS) khong kich lai.
+            if (++s_live_frames > BARGEIN_LISTEN_SKIP_FRAMES && s_kws_queue != NULL) {
+                xQueueSend(s_kws_queue, frame, 0);
+            }
+#endif
         } else if (s_kws_queue != NULL) {
             // 3. Phân phối sang KWS Queue khi rảnh (Idle Listening)
             // Non-blocking (0 timeout) để tuyệt đối không làm trễ nhịp I2S DMA
@@ -155,6 +183,7 @@ esp_err_t audio_dispatcher_start_uplink(RingbufHandle_t target_ringbuf)
     }
 
     s_uplink_ringbuf = target_ringbuf;
+    s_live_frames = 0;
 
     // Ngay lập tức xả toàn bộ Pre-roll buffer vào RingBuffer
     portENTER_CRITICAL(&s_preroll_spinlock);

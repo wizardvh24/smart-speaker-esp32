@@ -78,7 +78,23 @@ esp_err_t voice_backend_cancel(const char *reason)
     /* Giao thuc cu khong co event cancel; barge-in chi la dung loa tai cho,
      * dung nhu hanh vi truoc day cua voice_session_handle_user_trigger(). */
     (void)reason;
-    return audio_output_stop();
+    return audio_output_abort();
+}
+
+bool voice_backend_is_busy(void)
+{
+    return false;   /* giao thuc cu khong co trang thai phien */
+}
+
+esp_err_t voice_backend_wait_idle(uint32_t timeout_ms)
+{
+    (void)timeout_ms;
+    return ESP_OK;
+}
+
+bool voice_backend_suppress_wake(void)
+{
+    return false;
 }
 
 const char *voice_backend_name(void)

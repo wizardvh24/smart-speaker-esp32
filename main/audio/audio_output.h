@@ -70,6 +70,27 @@ esp_err_t audio_output_write(const void *data, size_t len);
 esp_err_t audio_output_stop(void);
 
 /**
+ * @brief Dừng loa NGAY (ngắt lời): bỏ toàn bộ audio còn trong jitter buffer,
+ *        ngắt câu đáp / chime đang phát. Khác audio_output_stop() là phát nốt.
+ *        Callback done vẫn được gọi (backend đang hủy sẽ bỏ qua nó).
+ */
+esp_err_t audio_output_abort(void);
+
+/**
+ * @brief Mức tiếng loa vừa phát (RMS 0..1 sau âm lượng, trung bình ~300 ms);
+ *        0 khi không phát. Dùng để ước lượng tiếng vọng lọt vào mic.
+ */
+float audio_output_recent_rms(void);
+
+/**
+ * @brief Hạ âm lượng tạm thời (ducking) khi người dùng nói chen vào lúc loa
+ *        đang phát: gain 0..1 nhân thêm vào âm lượng hiện tại; 1.0 = bình
+ *        thường. Không đổi mức âm lượng của nút bấm. Tự về 1.0 khi phát xong.
+ */
+void audio_output_duck(float gain);
+bool audio_output_is_ducked(void);
+
+/**
  * @brief Giải phóng tài nguyên Audio Output.
  * 
  * @return esp_err_t ESP_OK nếu thành công.
@@ -100,6 +121,18 @@ esp_err_t audio_output_play_listen_beep(void);
  * ESP_ERR_INVALID_STATE để caller biết clip bị ngắt.
  */
 esp_err_t audio_output_play_pcm(const int16_t *pcm, size_t num_samples);
+
+/**
+ * @brief Phát PCM 16 kHz mono theo kiểu luồng (giải mã tới đâu phát tới đó), cùng
+ *        cơ chế với audio_output_play_pcm(): ghi thẳng I2S, bị ngắt bởi
+ *        audio_output_abort() / wake word.
+ *        begin() trả ESP_ERR_INVALID_STATE nếu loa đang bận. write() trả
+ *        ESP_ERR_INVALID_STATE khi đã bị ngắt (vẫn phải gọi end()). end() chờ mẫu
+ *        cuối ra khỏi loa, trả ESP_ERR_INVALID_STATE nếu đã bị ngắt.
+ */
+esp_err_t audio_output_pcm_stream_begin(void);
+esp_err_t audio_output_pcm_stream_write(const int16_t *pcm, size_t num_samples);
+esp_err_t audio_output_pcm_stream_end(void);
 
 /**
  * @brief Phát một âm sine kiểm tra phần cứng loa MAX98357A.

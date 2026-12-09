@@ -3,3 +3,9 @@
 nvs,      data, nvs,     0x9000,  0x6000,
 phy_init, data, phy,     0xf000,  0x1000,
 factory,  app,  factory, 0x10000, 0x400000,
+# Lap lich (document/schedule_protocol.md) - them SAU factory, khong dich phan vung cu
+# nen khong phai xoa flash va khong mat NVS/WiFi.
+#   sched_nvs  : luat, tien do, bia mo, hang doi bao cao (NVS rieng)
+#   sched_audio: 34 o x 132 KB (4 KB header + 128 KiB du lieu) cho cau nhac
+sched_nvs,   data, nvs,     0x410000, 0x18000,
+sched_audio, data, 0x40,    0x428000, 0x462000,

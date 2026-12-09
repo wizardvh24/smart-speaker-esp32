@@ -49,6 +49,15 @@ esp_err_t audio_input_stop(void);
  */
 esp_err_t audio_input_deinit(void);
 
+/**
+ * @brief Đổi gain số của mic (áp dụng từ khung đọc kế tiếp). Hạ thấp khi loa
+ *        đang phát để tiếng loa lọt vào mic không chạm bộ giới hạn / cắt đỉnh.
+ */
+void  audio_input_set_gain(float gain);
+float audio_input_get_gain(void);
+/** Gain mặc định (khi loa im) - mức mà KWS được huấn luyện quen. */
+float audio_input_default_gain(void);
+
 #ifdef __cplusplus
 }
 #endif

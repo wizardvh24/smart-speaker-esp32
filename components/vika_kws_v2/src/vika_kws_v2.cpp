@@ -213,6 +213,10 @@ esp_err_t vika_v2_init(const vika_v2_config_t *cfg) {
     return ESP_OK;
 }
 
+void vika_v2_set_input_gain(float gain) {
+    vika_frontend_set_input_gain(gain);
+}
+
 void vika_v2_reset(void) {
     vika_frontend_reset(&s_frontend);
 

@@ -32,6 +32,13 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION AND CONFIG_DEVICE_CONTROL_ENABLE)
         "control/device_catalogue.c"
         "control/gw_discovery.c"
         "control/gw_bridge.c")
+    if(CONFIG_SCHEDULE_ENABLE)
+        list(APPEND DEVICE_CONTROL_SRCS
+            "sched/sched_rule.c"
+            "sched/sched_canon.c"
+            "sched/sched_audio.c"
+            "sched/scheduler.c")
+    endif()
 endif()
 
 idf_component_register(
@@ -58,6 +65,7 @@ idf_component_register(
         "network"
         "app"
         "control"
+        "sched"
     REQUIRES
         esp_driver_i2s
         esp_driver_gpio
@@ -75,4 +83,6 @@ idf_component_register(
         esp_timer
         mbedtls
         lwip
+        esp_http_client
+        esp_partition
 )

@@ -64,7 +64,7 @@ esp_err_t voice_session_start_streaming(void);
 esp_err_t voice_session_stop_streaming(void);
 
 /**
- * @brief Kiểm tra trạng thái luồng stream âm thanh.
+ * @brief Kiểm tra trạng thái luồng stream âm thanh.0
  * 
  * @return true nếu đang stream/thu âm, false nếu không.
  */
@@ -77,6 +77,13 @@ bool voice_session_is_streaming(void);
  *        - Nếu đang rảnh (IDLE) -> Kích hoạt âm báo ting và mở mic thu âm phiên mới.
  */
 void voice_session_handle_user_trigger(void);
+
+/**
+ * @brief true (một lần) nếu có yêu cầu reset trạng thái KWS. Chỉ kws_task gọi,
+ *        rồi tự gọi vika_v2_reset() - không reset KWS từ task khác khi nó đang
+ *        suy luận (KWS giờ chạy cả lúc đang thu để ngắt lời).
+ */
+bool voice_session_take_kws_reset(void);
 
 #ifdef __cplusplus
 }

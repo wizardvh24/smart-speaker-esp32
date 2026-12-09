@@ -71,6 +71,12 @@ vika_v2_status_t vika_v2_process_frame(const int16_t hop320[VIKA_V2_HOP_SAMPLES]
 void vika_v2_reset(void);
 
 /**
+ * @brief Bù mức đầu vào: mic đang bị hạ gain k lần (vd khi loa phát, để tiếng
+ *        loa không cắt đỉnh) thì đặt k; bình thường 1.0. Áp dụng từ khung kế tiếp.
+ */
+void vika_v2_set_input_gain(float gain);
+
+/**
  * @brief Giải phóng bộ nhớ và tài nguyên của KWS v2.
  */
 void vika_v2_deinit(void);

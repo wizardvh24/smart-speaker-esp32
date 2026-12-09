@@ -22,6 +22,24 @@ extern "C" {
 /** Goi SAU voice_backend_start(). Loi chi log, khong anh huong kenh thoai. */
 esp_err_t control_channel_start(void);
 
+#include <stdbool.h>
+#include <stddef.h>
+#include "cJSON.h"
+
+/* --- Cho module lap lich (chi goi tu control_task) --- */
+
+/** Da nhan hub_ready (co connection_id). */
+bool control_channel_ready(void);
+
+/** Them connection_id/boot_id, gui, giai phong msg. -1 neu chua san sang. */
+int control_channel_send(cJSON *msg);
+
+/**
+ * Chay mot action device_command cua lich: kiem dich trong danh muc + gia tri,
+ * gui qua gateway nhu mot lenh VIKA. Tra "succeeded" hoac "failed" (+ err).
+ */
+const char *control_exec_scheduled_command(const cJSON *action, char *err, size_t err_cap);
+
 #ifdef __cplusplus
 }
 #endif

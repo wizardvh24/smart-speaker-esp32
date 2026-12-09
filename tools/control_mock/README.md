@@ -95,3 +95,42 @@ Gateway chưa cài bản theo chuẩn này: trong menuconfig chọn
 Lưu ý phía gateway: phản hồi `listDevice` cho speaker hiện **còn bị đẩy tiếp lên cloud
 oneM2M** (log `agent … cloud TX`). Nên chặn để yêu cầu có `origin` là speaker chỉ được trả
 về MQTT cho speaker.
+
+## 4. Thử lập lịch (`document/schedule_protocol.md` v0.2)
+
+`mock_vika_control.py` đóng vai phía server của lập lịch:
+- gửi `schedule_*` xuống speaker;
+- phục vụ file câu nhắc qua HTTP cổng **8767** (`/v1/assets/<id>`, có kiểm Bearer, `Range`
+  và mã `416`);
+- tự trả `schedule_state_ack`.
+
+Câu nhắc mặc định là WAV PCM tiếng "ting". Muốn thử ADPCM thật thì truyền file vào:
+
+```bash
+ffmpeg -i cau_nhac.wav -ar 16000 -ac 1 -c:a adpcm_ima_wav nhac.wav
+python tools/control_mock/mock_vika_control.py --port 8766 --reminder-wav nhac.wav
+```
+
+Mở cổng 8767 trên firewall của PC để speaker tải được file.
+
+| Lệnh | Việc |
+|---|---|
+| `sched_once 1` | Nhắc một lần sau 1 phút. Thêm số lần phát lại, ví dụ `sched_once 1 2` |
+| `sched_daily 07:30` / `sched_weekly 11:00 1,5` | Lịch lặp |
+| `sched_cmd 1 <device_id> On` | Sau 1 phút bật thiết bị, rồi phát tiếng ting |
+| `sched_edit 0 12:00` | Sửa giờ lịch #0 (tăng revision) |
+| `sched_pause 0` / `sched_resume 0` | Tạm dừng / tiếp tục |
+| `sched_dup 0` | Gửi lại đúng revision cũ, mong `status: unchanged` |
+| `sched_del 0` / `sched_del all` | Xoá |
+| `sched_sync` | Đồng bộ (mock tự hỏi các trang sau, tự xác nhận bia mộ) |
+| `sched_list` | Xem các lịch mock đã tạo |
+
+Lát cắt nghiệm thu đầu tiên:
+1. `sched_once 2`. Speaker trả `schedule_ack{applied, asset_state:pending}`, tải file, rồi
+   gửi `schedule_asset{ready}`.
+2. Tắt mock trước giờ chạy. Speaker **vẫn phát nhắc đúng giờ**, vì dùng đồng hồ nội.
+3. Bật lại mock. Speaker gửi lại `schedule_fired`, mock trả `schedule_state_ack`.
+   Gõ `sched_sync`: lịch hiện là `finished`, và **không chạy lại**.
+
+Log speaker cần xem: `sched_rule: Tu kiem tra luat lich: 17/17 ca DAT`,
+`sched: Lap lich san sang`, `sched_audio: Da luu cau nhac`, `sched: Chay lich`.
