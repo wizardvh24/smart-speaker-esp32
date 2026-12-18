@@ -16,14 +16,14 @@ extern "C" {
 
 #include "vika_frontend_tables.h"
 
+#define VIKA_FRONTEND_MAX_CH 2
+
+/* Chỉ history là riêng từng mic; re/im/power là vùng nháp dùng chung. */
 typedef struct {
-    float history[VIKA_HISTORY_SAMPLES];
-    uint16_t bit_rev[VIKA_FFT_SIZE];
-    float windowed[VIKA_FFT_SIZE];
+    float history[VIKA_FRONTEND_MAX_CH][VIKA_HISTORY_SAMPLES];
     float re[VIKA_FFT_SIZE];
     float im[VIKA_FFT_SIZE];
     float power[VIKA_FRONTEND_SPEC_BINS];
-    bool initialized;
 } vika_frontend_t;
 
 /**
@@ -32,9 +32,12 @@ typedef struct {
 void vika_frontend_init(vika_frontend_t *fe);
 
 /**
- * @brief Đặt lại bộ đệm lịch sử âm thanh (zero-fill).
+ * @brief Đặt lại bộ đệm lịch sử âm thanh (zero-fill) của mọi mic.
  */
 void vika_frontend_reset(vika_frontend_t *fe);
+
+/** @brief Đặt lại lịch sử của một mic. */
+void vika_frontend_reset_ch(vika_frontend_t *fe, int ch);
 
 /**
  * @brief Tính RMS năng lượng của một hop 320 mẫu PCM16.
@@ -48,13 +51,18 @@ float vika_frontend_calculate_rms(const int16_t hop320[VIKA_HOP_SAMPLES]);
 void vika_frontend_set_input_gain(float gain);
 
 /**
- * @brief Xử lý một hop 320 mẫu (20ms) thành 40 giá trị Mel INT8 đã lượng tử hóa (scale 0.125, zp 0).
- * 
- * @param fe Con trỏ struct frontend.
- * @param hop320 320 mẫu âm thanh 16-bit PCM @ 16kHz.
- * @param out_q40 Mảng 40 phần tử int8_t nhận kết quả lượng tử hóa để đưa thẳng vào TFLite.
+ * @brief Xử lý một hop 320 mẫu (20ms) của 1 hoặc 2 mic thành 40 giá trị Mel INT8 mỗi mic
+ *        (scale 0.125, zp 0).
+ *
+ * Hai mic dùng chung MỘT phép FFT phức (mic 1 ở phần thực, mic 2 ở phần ảo) rồi
+ * tách phổ bằng tính đối xứng, nên mic thứ hai gần như không tốn thêm FFT.
+ *
+ * @param hop_a, hop_b 320 mẫu PCM16 @ 16 kHz; hop_b = NULL nếu chỉ có một mic.
+ * @param out_a, out_b 40 phần tử int8_t đưa thẳng vào TFLite; out_b bỏ qua khi hop_b = NULL.
  */
-void vika_frontend_process_hop(vika_frontend_t *fe, const int16_t hop320[VIKA_HOP_SAMPLES], int8_t out_q40[VIKA_MEL_BINS]);
+void vika_frontend_process_hop(vika_frontend_t *fe,
+                               const int16_t *hop_a, const int16_t *hop_b,
+                               int8_t out_a[VIKA_MEL_BINS], int8_t out_b[VIKA_MEL_BINS]);
 
 #ifdef __cplusplus
 }

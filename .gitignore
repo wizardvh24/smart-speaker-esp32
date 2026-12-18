@@ -19,6 +19,7 @@ Desktop.ini
 # ESP-IDF & CMake Build Artifacts
 # ============================================================
 build/
+build_1mic/
 **/build/
 *.o
 *.a

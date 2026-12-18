@@ -29,6 +29,41 @@
 #include "esp_websocket_client.h"
 #include "cJSON.h"
 #include "sdkconfig.h"
+#include "esp_timer.h"
+#include "uplink_diag.h"
+#include "lwip/tcpip.h"
+#include "lwip/priv/tcp_priv.h"
+
+/*
+ * Chan doan uplink nghen: in trang thai TCP cua cac ket noi toi cong server.
+ *   cua_so_server = 0 (va persist > 0)  -> server ngung doc (loi phia server)
+ *   gui_lai > 0 / rto lon                -> mat goi tren duong WiFi/mang
+ * Chay trong tcpip thread nen doc tcp_active_pcbs an toan. Chi in khi co nghen.
+ *
+ * Da do 16/12: cua_so_server=65535, gui_lai=1, cwnd=1440, rto=3000 ms -> mat
+ * goi, server van doc binh thuong.
+ */
+static volatile uint32_t s_dbg_send_max_us;
+#define VIKA_AUDIO_SEND_TIMEOUT_MS CONFIG_VIKA_AUDIO_SEND_TIMEOUT_MS
+static void tcp_dbg_cb(void *arg)
+{
+    const char *why = (const char *)arg;
+    for (struct tcp_pcb *p = tcp_active_pcbs; p != NULL; p = p->next) {
+        if (p->remote_port != 8765) continue;
+        int unacked = 0, unsent = 0;
+        for (struct tcp_seg *g = p->unacked; g; g = g->next) unacked++;
+        for (struct tcp_seg *g = p->unsent; g; g = g->next) unsent++;
+        ESP_LOGW("TCP", "[%s] cong %u: cua_so_server=%u cwnd=%u cho_ack=%d chua_gui=%d gui_lai=%u rto=%dms persist=%u send_cham_nhat=%lums",
+                 why, p->local_port, (unsigned)p->snd_wnd, (unsigned)p->cwnd, unacked, unsent,
+                 p->nrtx, p->rto * TCP_SLOW_INTERVAL, p->persist_backoff,
+                 (unsigned long)(s_dbg_send_max_us / 1000));
+    }
+    s_dbg_send_max_us = 0;
+}
+static void tcp_dbg(const char *why)
+{
+    tcpip_try_callback(tcp_dbg_cb, (void *)why);
+}
 
 #if !defined(VIKA_DEVICE_TOKEN) || !defined(VIKA_DEVICE_ID)
 #error "Thieu main/network/vika_credentials.h - copy tu vika_credentials.h.example roi dien ID/token"
@@ -272,6 +307,7 @@ static void handle_text_message(const char *data, size_t len)
 
     if (strcmp(t, "session_ready") == 0) {
         ESP_LOGI(TAG, "<- session_ready");
+        uplink_diag_session_ready(s_session_id);
         ev.type = EV_SESSION_READY;
         post_event(&ev);
 
@@ -446,12 +482,19 @@ static void ws_event_handler(void *arg, esp_event_base_t base, int32_t event_id,
     }
 
     case WEBSOCKET_EVENT_ERROR: {
+        tcp_dbg("loi ws");
         /* Ma HTTP cua handshake cho biet chinh xac vi sao gateway tu choi.
-         * Thu vien chi log "Sec-WebSocket-Accept not found" va vut body. */
-        const int http = (d != NULL) ? d->error_handle.esp_ws_handshake_status_code : 0;
+         * Thu vien chi log "Sec-WebSocket-Accept not found" va vut body.
+         * Thu vien khong danh dau loi handshake va GIU ma cua lan handshake that
+         * bai truoc do, nen: loi luc DANG co ket noi = loi mang (bo qua ma cu);
+         * loi luc chua ket noi = handshake, ma HTTP la cua lan nay. */
+        const bool mid_session = s_connected;
+        const int http = (!mid_session && d != NULL) ? d->error_handle.esp_ws_handshake_status_code : 0;
         switch (http) {
         case 0:
-            ESP_LOGE(TAG, "Loi WebSocket (mang/transport, khong co phan hoi HTTP)");
+            ESP_LOGE(TAG, "Loi WebSocket %s",
+                     mid_session ? "giua ket noi: gui/nhan bi treo (mang/TCP, xem log TCP) - khong phai server tu choi"
+                                 : "khi ket noi: khong toi duoc server (mang/TCP, khong co phan hoi HTTP)");
             break;
         case 401:
             ESP_LOGE(TAG, "Gateway tu choi: 401 - token sai hoac thieu header Bearer. "
@@ -622,12 +665,15 @@ static void vika_session_task(void *arg)
 
         case EV_SESSION_END:
             ESP_LOGI(TAG, "Luot ket thuc, status=%s", ev.status);
+            uplink_diag_session_end(ev.status);
             finish_turn();
             break;
 
         case EV_DISCONNECTED:
             if (s_state != ST_IDLE) {
                 ESP_LOGW(TAG, "Mat ket noi giua luot - huy luot");
+                uplink_diag_abort("mat ket noi giua luot");
+                uplink_diag_session_end("mat_ket_noi");
                 audio_output_stop();
                 finish_turn();
                 xEventGroupSetBits(s_ready_eg, FAIL_BIT);
@@ -815,8 +861,21 @@ int voice_backend_send_audio(const uint8_t *pcm, size_t len)
         return -1;
     }
 
+    const int64_t t0 = esp_timer_get_time();
+    /* Xem Kconfig VIKA_AUDIO_SEND_TIMEOUT_MS. */
     int sent = esp_websocket_client_send_bin(s_client, (const char *)s_tx_frame,
-                                             frame_len, pdMS_TO_TICKS(3000));
+                                             frame_len, pdMS_TO_TICKS(VIKA_AUDIO_SEND_TIMEOUT_MS));
+    {
+        static int64_t s_dbg_last_us;
+        const int64_t now = esp_timer_get_time();
+        uplink_diag_send(s_tx_seq, (uint32_t)len, (uint32_t)frame_len, sent,
+                         t0, now, VIKA_AUDIO_SEND_TIMEOUT_MS);
+        if ((uint32_t)(now - t0) > s_dbg_send_max_us) s_dbg_send_max_us = (uint32_t)(now - t0);
+        if ((now - s_dbg_last_us >= 1000000 && s_dbg_send_max_us >= 300 * 1000) || sent <= 0) {
+            s_dbg_last_us = now;
+            tcp_dbg(sent <= 0 ? "GUI LOI" : "dang gui");
+        }
+    }
     if (sent <= 0) {
         return -1;
     }

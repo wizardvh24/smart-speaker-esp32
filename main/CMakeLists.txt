@@ -16,7 +16,7 @@ else()
     endif()
 
     if(CONFIG_VOICE_BACKEND_VIKA)
-        set(VOICE_BACKEND_SRCS "network/vika_backend.c" "network/vika_protocol.c")
+        set(VOICE_BACKEND_SRCS "network/vika_backend.c" "network/vika_protocol.c" "network/uplink_diag.c")
     else()
         set(VOICE_BACKEND_SRCS "network/legacy_backend.c")
     endif()

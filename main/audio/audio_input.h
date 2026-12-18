@@ -2,12 +2,21 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "audio_types.h"
+#include "sdkconfig.h"
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+/** Số mic: mic 1 = kênh trái (chỉ số 0), mic 2 = kênh phải (chỉ số 1). */
+#if CONFIG_MIC2_ENABLE
+#define AUDIO_INPUT_CHANNELS 2
+#else
+#define AUDIO_INPUT_CHANNELS 1
 #endif
 
 /**
@@ -25,15 +34,18 @@ esp_err_t audio_input_init(void);
 esp_err_t audio_input_start(void);
 
 /**
- * @brief Đọc các mẫu âm thanh PCM 16-bit (S16LE) mono từ mic.
- * 
- * @param dest Con trỏ tới bộ đệm int16_t nhận dữ liệu.
- * @param samples_count Số lượng mẫu cần đọc (ví dụ: 320 mẫu cho frame 20ms).
- * @param samples_read Con trỏ lưu số mẫu thực tế đọc được.
- * @param ticks_to_wait Thời gian chờ (FreeRTOS ticks).
- * @return esp_err_t ESP_OK nếu đọc thành công.
+ * @brief Đọc một khung 20 ms PCM 16-bit của từng mic.
+ *
+ * @param dest dest[0] = mic 1, dest[1] = mic 2 (nếu có), mỗi mic 320 mẫu liền nhau.
+ * @return ESP_OK nếu đọc đủ khung.
  */
-esp_err_t audio_input_read(int16_t *dest, size_t samples_count, size_t *samples_read, TickType_t ticks_to_wait);
+esp_err_t audio_input_read(int16_t dest[AUDIO_INPUT_CHANNELS][AUDIO_SAMPLES_PER_FRAME]);
+
+/**
+ * @brief Mic có đang cho tín hiệu thật và ổn định (5 s liên tục) không.
+ *        Mic không gắn / đứt dây / lỏng dây trả về false ngay từ khung mất tín hiệu.
+ */
+bool audio_input_mic_alive(int mic);
 
 /**
  * @brief Tạm dừng kênh Audio Input.

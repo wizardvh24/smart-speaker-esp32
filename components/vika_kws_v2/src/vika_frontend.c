@@ -7,27 +7,18 @@
 #define M_PI 3.14159265358979323846f
 #endif
 
-static uint16_t reverse_bits(uint16_t n, int bits) {
-    uint16_t rev = 0;
-    for (int i = 0; i < bits; i++) {
-        rev = (rev << 1) | (n & 1);
-        n >>= 1;
-    }
-    return rev;
-}
-
 void vika_frontend_init(vika_frontend_t *fe) {
-    if (fe == NULL) return;
-    for (int i = 0; i < VIKA_FFT_SIZE; i++) {
-        fe->bit_rev[i] = reverse_bits((uint16_t)i, 9); // 2^9 = 512
-    }
-    memset(fe->history, 0, sizeof(fe->history));
-    fe->initialized = true;
+    vika_frontend_reset(fe);
 }
 
 void vika_frontend_reset(vika_frontend_t *fe) {
     if (fe == NULL) return;
     memset(fe->history, 0, sizeof(fe->history));
+}
+
+void vika_frontend_reset_ch(vika_frontend_t *fe, int ch) {
+    if (fe == NULL || ch < 0 || ch >= VIKA_FRONTEND_MAX_CH) return;
+    memset(fe->history[ch], 0, sizeof(fe->history[ch]));
 }
 
 /*
@@ -46,23 +37,27 @@ void vika_frontend_set_input_gain(float gain)
 
 float vika_frontend_calculate_rms(const int16_t hop320[VIKA_HOP_SAMPLES]) {
     if (hop320 == NULL) return 0.0f;
-    double sum_sq = 0.0;
+    /* Cong so nguyen: ket qua chinh xac, khong can double (S3 phai gia lap). */
+    int64_t sum_sq = 0;
     for (int i = 0; i < VIKA_HOP_SAMPLES; i++) {
-        double v = (double)hop320[i] * (double)s_in_scale;
+        const int32_t v = hop320[i];
         sum_sq += v * v;
     }
-    return (float)sqrt(sum_sq / (double)VIKA_HOP_SAMPLES);
+    return sqrtf((float)sum_sq / (float)VIKA_HOP_SAMPLES) * s_in_scale;
 }
 
-static void fft_512(const vika_frontend_t *fe, const float real_in[VIKA_FFT_SIZE], float out_re[VIKA_FFT_SIZE], float out_im[VIKA_FFT_SIZE]) {
-    // 1. Bit-reversal copy
-    for (int i = 0; i < VIKA_FFT_SIZE; i++) {
-        uint16_t rev = fe->bit_rev[i];
-        out_re[rev] = real_in[i];
-        out_im[rev] = 0.0f;
+/* Vi tri dao bit ke tiep (bo dem nguoc 9 bit) - thay cho bang tra 1 KB. */
+static inline unsigned next_bit_rev(unsigned rev) {
+    unsigned bit = VIKA_FFT_SIZE >> 1;
+    while (rev & bit) {
+        rev ^= bit;
+        bit >>= 1;
     }
+    return rev | bit;
+}
 
-    // 2. Cooley-Tukey Radix-2
+/* Cooley-Tukey radix-2 tai cho; dau vao da xep theo thu tu dao bit. */
+static void fft_512(float *restrict out_re, float *restrict out_im) {
     for (int step = 2; step <= VIKA_FFT_SIZE; step <<= 1) {
         int half = step >> 1;
         float theta = -2.0f * (float)M_PI / (float)step;
@@ -95,52 +90,75 @@ static void fft_512(const vika_frontend_t *fe, const float real_in[VIKA_FFT_SIZE
     }
 }
 
-void vika_frontend_process_hop(vika_frontend_t *fe, const int16_t hop320[VIKA_HOP_SAMPLES], int8_t out_q40[VIKA_MEL_BINS]) {
-    if (fe == NULL || hop320 == NULL || out_q40 == NULL) return;
-    if (!fe->initialized) {
-        vika_frontend_init(fe);
+/* Cua so Hann + zero-pad, ghi thang vao dst theo thu tu dao bit; cap nhat history. */
+static void load_frame(float *restrict dst, float *restrict history, const int16_t *hop320) {
+    unsigned rev = 0;
+    for (int i = 0; i < VIKA_FFT_SIZE; i++) {
+        float v = 0.0f;
+        if (i < VIKA_HISTORY_SAMPLES) {
+            v = history[i] * g_vika_hann_window[i];
+        } else if (i < VIKA_FRAME_SAMPLES) {
+            v = (float)hop320[i - VIKA_HISTORY_SAMPLES] * s_in_scale * g_vika_hann_window[i];
+        }
+        dst[rev] = v;
+        rev = next_bit_rev(rev);
     }
-
-    // 1. Kết hợp 160 mẫu history + 320 mẫu hop mới = 480 mẫu frame
     for (int i = 0; i < VIKA_HISTORY_SAMPLES; i++) {
-        fe->windowed[i] = fe->history[i] * g_vika_hann_window[i];
+        history[i] = (float)hop320[VIKA_HOP_SAMPLES - VIKA_HISTORY_SAMPLES + i] * s_in_scale;
     }
-    for (int i = 0; i < VIKA_HOP_SAMPLES; i++) {
-        float s = (float)hop320[i] * s_in_scale;
-        fe->windowed[VIKA_HISTORY_SAMPLES + i] = s * g_vika_hann_window[VIKA_HISTORY_SAMPLES + i];
-    }
-    // Zero-pad từ 480 đến 512
-    for (int i = VIKA_FRAME_SAMPLES; i < VIKA_FFT_SIZE; i++) {
-        fe->windowed[i] = 0.0f;
-    }
+}
 
-    // Cập nhật history với 160 mẫu cuối của hop320 mới
-    for (int i = 0; i < VIKA_HISTORY_SAMPLES; i++) {
-        fe->history[i] = (float)hop320[VIKA_HOP_SAMPLES - VIKA_HISTORY_SAMPLES + i] * s_in_scale;
-    }
-
-    // 2. Tính 512-point FFT
-    fft_512(fe, fe->windowed, fe->re, fe->im);
-
-    // 3. Tính Power spectrum cho 257 bins: power = real^2 + imag^2
-    for (int k = 0; k < VIKA_FRONTEND_SPEC_BINS; k++) {
-        fe->power[k] = fe->re[k] * fe->re[k] + fe->im[k] * fe->im[k];
-    }
-
-    // 4. Nhân Mel filterbanks, log, và lượng tử hóa sang int8 (scale 0.125, zp 0)
+/* Mel filterbank, log, luong tu hoa int8 (scale 0.125, zp 0). */
+static void power_to_mel(const float *power, int8_t out_q40[VIKA_MEL_BINS]) {
     for (int m = 0; m < VIKA_FRONTEND_MEL_BINS; m++) {
         const vika_mel_filter_t *fb = &g_vika_mel_filters[m];
         float mel_energy = 0.0f;
         for (int k = 0; k < fb->count; k++) {
-            mel_energy += fe->power[fb->start_bin + k] * fb->weights[k];
+            mel_energy += power[fb->start_bin + k] * fb->weights[k];
         }
-        float log_mel = logf(mel_energy + VIKA_FRONTEND_LOG_EPSILON);
-        
-        // Quantize: q = clip(round(log_mel / 0.125), -128, 127)
-        int q = (int)roundf(log_mel * 8.0f);
+        int q = (int)roundf(logf(mel_energy + VIKA_FRONTEND_LOG_EPSILON) * 8.0f);
         if (q < -128) q = -128;
         if (q > 127)  q = 127;
         out_q40[m] = (int8_t)q;
     }
 }
 
+void vika_frontend_process_hop(vika_frontend_t *fe,
+                               const int16_t *hop_a, const int16_t *hop_b,
+                               int8_t out_a[VIKA_MEL_BINS], int8_t out_b[VIKA_MEL_BINS]) {
+    if (fe == NULL || hop_a == NULL || out_a == NULL) return;
+    const bool two = (hop_b != NULL && out_b != NULL);
+
+    load_frame(fe->re, fe->history[0], hop_a);
+    if (two) {
+        load_frame(fe->im, fe->history[1], hop_b);
+    } else {
+        memset(fe->im, 0, sizeof(fe->im));
+    }
+    fft_512(fe->re, fe->im);
+
+    if (!two) {
+        for (int k = 0; k < VIKA_FRONTEND_SPEC_BINS; k++) {
+            fe->power[k] = fe->re[k] * fe->re[k] + fe->im[k] * fe->im[k];
+        }
+        power_to_mel(fe->power, out_a);
+        return;
+    }
+
+    /* X = A + iB, A va B la pho cua tin hieu thuc:
+     *   A[k] = (X[k] + conj X[N-k]) / 2,   B[k] = (X[k] - conj X[N-k]) / 2i */
+    for (int k = 0; k < VIKA_FRONTEND_SPEC_BINS; k++) {
+        const int n = (VIKA_FFT_SIZE - k) & (VIKA_FFT_SIZE - 1);
+        const float r = fe->re[k] + fe->re[n];
+        const float i = fe->im[k] - fe->im[n];
+        fe->power[k] = 0.25f * (r * r + i * i);
+    }
+    power_to_mel(fe->power, out_a);
+    for (int k = 0; k < VIKA_FRONTEND_SPEC_BINS; k++) {
+        const int n = (VIKA_FFT_SIZE - k) & (VIKA_FFT_SIZE - 1);
+        const float r = fe->re[k] - fe->re[n];
+        const float i = fe->im[k] + fe->im[n];
+        fe->power[k] = 0.25f * (r * r + i * i);
+    }
+    power_to_mel(fe->power, out_b);
+}

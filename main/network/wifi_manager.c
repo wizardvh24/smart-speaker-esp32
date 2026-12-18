@@ -12,6 +12,7 @@
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "nvs_flash.h"
+#include "sdkconfig.h"
 
 
 static const char *TAG = "WIFI";
@@ -171,6 +172,17 @@ static void wifi_event_handler(
             (ip_event_got_ip_t *)event_data;
 
         retry_count = 0;
+
+        /*
+         * Tat tiet kiem dien WiFi. Mac dinh (MIN_MODEM) chip ngu giua cac beacon
+         * nen ACK TCP ve tre ~100 ms; voi cua so TCP 5,7 KB thi uplink thoai
+         * (32 KB/s) khong theo kip, RingBuffer mic day roi socket bi treo khi
+         * ghi. Da do: ping toi loa 115 ms trong khi toi router 3 ms. Loa cam
+         * dien nen khong can tiet kiem.
+         */
+#if CONFIG_WIFI_DISABLE_POWER_SAVE
+        esp_wifi_set_ps(WIFI_PS_NONE);
+#endif
 
         ESP_LOGI(
             TAG,

@@ -815,7 +815,9 @@ static void ws_event_handler(void *arg, esp_event_base_t base, int32_t id, void 
         break;
 
     case WEBSOCKET_EVENT_ERROR: {
-        const int http = d ? d->error_handle.esp_ws_handshake_status_code : 0;
+        /* Thu vien giu ma HTTP cua lan handshake that bai truoc: chi tin no khi
+         * loi xay ra luc dang ket noi (chua co ket noi). */
+        const int http = (d && !s_ws_connected) ? d->error_handle.esp_ws_handshake_status_code : 0;
         /* Server chua deploy /v1/control: log mot lan, thu lai thua dan. */
         if (http != s_last_http) {
             if (http == 404) {

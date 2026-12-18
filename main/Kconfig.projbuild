@@ -30,6 +30,16 @@ menu "Voice backend"
         help
             Chi dung khi vika_v2_model_name() tra ve chuoi rong. Dai 1-128 ky tu.
 
+    config VIKA_AUDIO_SEND_TIMEOUT_MS
+        int "Cho toi da khi gui mot khung audio (ms)"
+        depends on VOICE_BACKEND_VIKA
+        range 1000 15000
+        default 8000
+        help
+            Qua thoi gian nay ma TCP chua nhan them du lieu thi thu vien cat ket
+            noi va huy luot. Mat mot goi tren WiFi thi TCP cho gui lai 1,5 s roi
+            3 s, nen 3000 (ban cu) de bi huy luot; 8000 vuot qua duoc.
+
     config VIKA_WS_BUFFER_SIZE
         int "WebSocket RX/TX buffer (byte)"
         depends on VOICE_BACKEND_VIKA
@@ -40,6 +50,52 @@ menu "Voice backend"
             noi. Frame lon nhat that su ~2.8 KB (header JSON + 2560 B PCM); thu
             vien tu chia/ghep message lon hon buffer. 8192 da lam SRAM xuong
             4 KB trong luot thoai (WiFi gui cham, mat cau hoi) - giu 4096.
+
+endmenu
+
+menu "Microphone"
+
+    config MIC2_ENABLE
+        bool "Dung 2 mic INMP441 (mic 2: L/R noi GPIO15)"
+        default y
+        help
+            Tat = 1 mic, doc I2S y nhu ban cu (mono 32 bit, 16 DMA desc).
+            Cau hinh day du cua ban cu nam trong sdkconfig.1mic (xem README
+            trong document/hardware_architechture_diagram.md).
+
+            Hai mic chung SCK/WS/SD; mic 1 L/R -> GND (kenh trai), mic 2 L/R ->
+            GPIO15, firmware giu muc 1 (kenh phai). Chua gan mic 2 thi van de
+            bat duoc: firmware tu nhan ra mic im lang va chi dung mic 1.
+
+    config MIC2_WAKE_ENABLE
+        bool "Nhan wake word rieng tren tung mic"
+        depends on MIC2_ENABLE
+        default y
+        help
+            Chay model wake word tren ca hai mic, mot trong hai nghe thay la du.
+            Ton them ~21 KB SRAM va gap doi thoi gian suy luan (can CPU 240 MHz).
+            Thieu SRAM luc khoi dong thi tu quay ve chi nghe mic 1.
+
+    config MIC2_WAKE_MIN_FREE_KB
+        int "SRAM trong toi thieu truoc WiFi de bat wake word mic 2 (KB)"
+        depends on MIC2_WAKE_ENABLE
+        range 64 250
+        default 130
+        help
+            SRAM noi con lai (da tru phan cua mic 2 va stack kws_task) ngay truoc
+            khi bat WiFi. WiFi, kenh thoai, kenh dieu khien va mot luot thoai
+            dung them khoang 115-120 KB; duoi muc nay thi khong bat mic 2.
+
+endmenu
+
+menu "WiFi"
+
+    config WIFI_DISABLE_POWER_SAVE
+        bool "Tat tiet kiem dien WiFi (giam tre ACK TCP)"
+        default y
+        help
+            Mac dinh chip ngu giua cac beacon nen goi tin ve tre ~100 ms. Loa
+            cam dien nen tat di cho uplink thoai nhanh hon. Ban cu: khong tat.
 
 endmenu
 

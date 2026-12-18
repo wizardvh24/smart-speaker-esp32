@@ -31,6 +31,23 @@ static RingbufHandle_t s_uplink_ringbuf = NULL;
 static QueueHandle_t s_kws_queue = NULL;
 // So khung live (khong mute) da gui uplink trong phien hien tai.
 static uint32_t s_live_frames = 0;
+// Khung 20 ms cua tung mic (static: khong de tren stack cua reader task)
+static int16_t s_frame[AUDIO_INPUT_CHANNELS][AUDIO_DISPATCHER_FRAME_SAMPLES];
+static volatile int s_uplink_mic = 0;
+
+// Server chi nhan mono: khung cua mic dang chon, hoac mic con lai neu no im lang.
+static const int16_t *uplink_frame(void)
+{
+#if AUDIO_INPUT_CHANNELS > 1
+    const int m = s_uplink_mic;
+    if (!audio_input_mic_alive(m) && audio_input_mic_alive(1 - m)) {
+        return s_frame[1 - m];
+    }
+    return s_frame[m];
+#else
+    return s_frame[0];
+#endif
+}
 #define BARGEIN_LISTEN_SKIP_FRAMES 50   // 1 s
 
 // Thống kê hoạt động
@@ -46,9 +63,6 @@ static audio_dispatcher_stats_t s_stats;
  */
 static void audio_dispatcher_reader_task(void *pvParameters)
 {
-    int16_t frame[AUDIO_DISPATCHER_FRAME_SAMPLES];
-    size_t samples_read = 0;
-
     ESP_LOGI(TAG, "Audio Dispatcher Reader Task started (Priority 6, Single-Reader Mode)");
 
     while (s_is_running) {
@@ -68,24 +82,19 @@ static void audio_dispatcher_reader_task(void *pvParameters)
             }
         }
 #endif
-        esp_err_t ret = audio_input_read(
-            frame,
-            AUDIO_DISPATCHER_FRAME_SAMPLES,
-            &samples_read,
-            pdMS_TO_TICKS(100)
-        );
-
-        if (ret != ESP_OK || samples_read == 0) {
+        esp_err_t ret = audio_input_read(s_frame);
+        if (ret != ESP_OK) {
             ESP_LOGW(TAG, "audio_input_read warning: %s (%d)", esp_err_to_name(ret), ret);
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
 
         s_stats.total_frames_captured++;
+        const int16_t *const mono = uplink_frame();
 
         // 1. Cập nhật Pre-roll buffer xoay vòng (bảo vệ bằng spinlock)
         portENTER_CRITICAL(&s_preroll_spinlock);
-        memcpy(s_preroll_buf[s_preroll_head], frame, AUDIO_DISPATCHER_FRAME_BYTES);
+        memcpy(s_preroll_buf[s_preroll_head], mono, AUDIO_DISPATCHER_FRAME_BYTES);
         s_preroll_head = (s_preroll_head + 1) % AUDIO_DISPATCHER_PREROLL_FRAMES;
         if (s_preroll_count < AUDIO_DISPATCHER_PREROLL_FRAMES) {
             s_preroll_count++;
@@ -99,7 +108,7 @@ static void audio_dispatcher_reader_task(void *pvParameters)
         } else if (s_uplink_active && s_uplink_ringbuf != NULL) {
             BaseType_t rb_res = xRingbufferSend(
                 s_uplink_ringbuf,
-                frame,
+                mono,
                 AUDIO_DISPATCHER_FRAME_BYTES,
                 0 // Non-blocking để tuyệt đối không làm chậm nhịp đọc I2S
             );
@@ -117,13 +126,13 @@ static void audio_dispatcher_reader_task(void *pvParameters)
             // KWS. Bo 1 s dau sau khi mo mic de "Vika oi" vua noi (con trong
             // trang thai mang KWS) khong kich lai.
             if (++s_live_frames > BARGEIN_LISTEN_SKIP_FRAMES && s_kws_queue != NULL) {
-                xQueueSend(s_kws_queue, frame, 0);
+                xQueueSend(s_kws_queue, s_frame, 0);
             }
 #endif
         } else if (s_kws_queue != NULL) {
             // 3. Phân phối sang KWS Queue khi rảnh (Idle Listening)
             // Non-blocking (0 timeout) để tuyệt đối không làm trễ nhịp I2S DMA
-            xQueueSend(s_kws_queue, frame, 0);
+            xQueueSend(s_kws_queue, s_frame, 0);
         }
     }
 
@@ -216,6 +225,15 @@ void audio_dispatcher_set_uplink_muted(bool muted)
 {
     s_uplink_muted = muted;
     ESP_LOGI(TAG, "Uplink live frames %s", muted ? "MUTED (dang phat cau dap)" : "UNMUTED");
+}
+
+void audio_dispatcher_set_uplink_mic(int mic)
+{
+    if (mic < 0 || mic >= AUDIO_INPUT_CHANNELS || mic == s_uplink_mic) {
+        return;
+    }
+    s_uplink_mic = mic;
+    ESP_LOGI(TAG, "Uplink dung mic %d", mic + 1);
 }
 
 esp_err_t audio_dispatcher_stop_uplink(void)
